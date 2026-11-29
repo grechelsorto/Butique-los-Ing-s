@@ -4,22 +4,55 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Equipo & Usuarios | Boutique Los Ing's</title>
+    <title>Equipo &amp; Usuarios | Boutique Los Ing's</title>
+
+    <!-- =====================================================================
+         DEPENDENCIAS EXTERNAS
+         Tailwind CSS, Lucide Icons y Supabase JS deben cargarse antes de app.js.
+         ===================================================================== -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <link rel="stylesheet" href="style.css">
+
+    <!-- app.js cargado en el <head> para que protegerPagina() esté disponible
+         antes del renderizado del body, evitando parpadeo de contenido no autorizado -->
     <script src="app.js"></script>
     <script>
+        /*
+         * PROTECCIÓN DE PÁGINA — Restricción exclusiva al rol Administrador
+         * -------------------------------------------------------------------
+         * Esta es la página más restringida del sistema.
+         * protegerPagina(["admin"]) verifica sessionStorage:
+         *   - Sin sesión activa → redirige a login.html
+         *   - Rol distinto de "admin" → redirige al primer panel permitido
+         *     (encargado_inventario → inventario.html, etc.)
+         *
+         * Solo el rol "admin" puede:
+         *   ✅ Ver y gestionar el equipo de colaboradores (tabla "personal")
+         *   ✅ Ver, crear y eliminar cuentas de usuario del sistema (tabla "usuarios")
+         *   ✅ Asignar roles: admin, encargado_inventario, encargado_proveedores, asesor
+         *   ✅ Vincular cuentas de usuario a empleados físicos (por identidad)
+         *
+         * El resto de roles NO tienen acceso a ninguna función de esta página.
+         */
         protegerPagina(["admin"]);
     </script>
 </head>
 
+<!-- Layout flex: sidebar fijo izquierda + contenido derecha en md+ -->
 <body class="min-h-screen flex flex-col md:flex-row antialiased selection:bg-pink-500/30 selection:text-pink-200">
 
-    <!-- Menú Lateral Responsivo (Colapsable en móvil) -->
+    <!-- =====================================================================
+         SIDEBAR / MENÚ LATERAL DE NAVEGACIÓN
+         - Colapsable en móvil mediante el botón hamburger
+         - En desktop (md+): barra vertical fija a la izquierda
+         - Los enlaces visibles varían según el rol (gestionado por
+           configurarSidebarYHeader() en app.js)
+         ===================================================================== -->
     <aside class="sidebar w-full md:w-64 p-4 md:p-5 flex flex-col justify-between shrink-0 sticky top-0 z-30 md:h-screen border-b md:border-b-0 border-pink-500/20">
         <div>
+            <!-- Logo y nombre de la boutique (enlace al catálogo público) -->
             <div class="flex items-center justify-between">
                 <a href="index.html" class="flex items-center gap-2.5 group">
                     <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-pink-500/25 to-violet-500/25 border border-pink-400/35 flex items-center justify-center shadow-lg shadow-pink-500/10 group-hover:border-pink-400/60 transition">
@@ -27,40 +60,55 @@
                     </div>
                     <div>
                         <h1 class="text-sm font-bold text-pink-400 tracking-wide neon-title">Boutique Los Ing's</h1>
-                        <p class="text-[11px] text-slate-400">Moda & Alta Costura</p>
+                        <p class="text-[11px] text-slate-400">Moda &amp; Alta Costura</p>
                     </div>
                 </a>
 
+                <!-- Controles móviles: Salir y hamburger -->
                 <div class="flex items-center gap-2 md:hidden">
+                    <!-- Cerrar sesión — llama a cerrarSesion() en app.js -->
                     <button type="button" onclick="cerrarSesion()" class="text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/35 px-2.5 py-1.5 rounded-lg hover:bg-rose-500/25 transition flex items-center gap-1">
                         <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
                         <span>Salir</span>
                     </button>
+                    <!-- Hamburger: alterna la visibilidad del nav #mobileMenu -->
                     <button type="button" onclick="document.getElementById('mobileMenu').classList.toggle('hidden')" aria-label="Abrir menú" class="p-2 rounded-lg bg-slate-800/80 border border-slate-700 text-slate-300 hover:text-pink-400 hover:border-pink-500/40 transition">
                         <i data-lucide="menu" class="w-5 h-5"></i>
                     </button>
                 </div>
             </div>
 
+            <!-- -----------------------------------------------------------------
+                 MENÚ DE NAVEGACIÓN PRINCIPAL
+                 id="mobileMenu" — oculto en móvil por defecto, siempre visible en md+
+                 Los enlaces son rellenados/ocultados por configurarSidebarYHeader()
+                 según el rol (solo admin ve todos los enlaces).
+                 Link activo de esta página: #linkNavPersonal con clase nav-link-active
+                 ----------------------------------------------------------------- -->
             <nav id="mobileMenu" class="hidden md:block mt-6 space-y-1.5 text-sm">
                 <p class="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Boutique</p>
+                <!-- Inicio: catálogo público sin login -->
                 <a href="index.html" id="linkNavInicio" class="flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-pink-500/10 hover:text-pink-200 transition">
                     <i data-lucide="home" class="w-4 h-4 text-pink-400"></i>
                     <span>Inicio (Público)</span>
                 </a>
+                <!-- Inventario: accesible para todos los roles -->
                 <a href="inventario.html" id="linkNavInventario" class="flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-pink-500/10 hover:text-pink-200 transition">
                     <i data-lucide="shirt" class="w-4 h-4 text-pink-400"></i>
                     <span>Catálogo de Prendas</span>
                 </a>
+                <!-- ACTIVO: esta página — Equipo &amp; Usuarios (solo admin) -->
                 <a href="personal.html" id="linkNavPersonal" class="nav-link-active flex items-center space-x-3 px-3.5 py-2.5 rounded-xl font-medium transition">
                     <i data-lucide="users" class="w-4 h-4 text-pink-400"></i>
-                    <span>Equipo & Usuarios</span>
+                    <span>Equipo &amp; Usuarios</span>
                 </a>
+                <!-- Proveedores: admin y encargado_proveedores -->
                 <a href="proveedores.html" id="linkNavProveedores" class="flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-pink-500/10 hover:text-pink-200 transition">
                     <i data-lucide="truck" class="w-4 h-4 text-pink-400"></i>
                     <span>Proveedores</span>
                 </a>
 
+                <!-- Botón cerrar sesión dentro del menú mobile -->
                 <div class="pt-3 md:hidden border-t border-slate-800/80 space-y-1.5">
                     <button type="button" onclick="cerrarSesion()" class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-rose-300 hover:bg-rose-500/10 transition">
                         <i data-lucide="log-out" class="w-4 h-4 text-rose-400"></i>
@@ -70,6 +118,7 @@
             </nav>
         </div>
 
+        <!-- Indicador de estado (decorativo) — solo visible en desktop -->
         <div class="hidden md:block pt-4 border-t border-slate-800/80">
             <div class="flex items-center gap-2 text-xs text-slate-400">
                 <span class="w-2 h-2 rounded-full bg-pink-400 animate-pulse"></span>
@@ -77,36 +126,57 @@
             </div>
             <p class="text-[11px] text-slate-500 mt-1">Boutique Los Ing's • Temporada Actual</p>
         </div>
-    </aside>
+    </aside><!-- /sidebar -->
 
+    <!-- =====================================================================
+         ÁREA DE CONTENIDO PRINCIPAL DEL PANEL
+         ===================================================================== -->
     <!-- Contenedor Principal del Panel -->
     <div class="flex-1 flex flex-col min-h-screen min-w-0">
+
+        <!-- -----------------------------------------------------------------
+             HEADER DEL PANEL DE ADMINISTRACIÓN
+             Nombre y rol del admin llenados por configurarSidebarYHeader()
+             via #headerUsuarioNombre y #headerUsuarioRol.
+             El ícono de escudo refuerza visualmente que es un panel de admin.
+             ----------------------------------------------------------------- -->
         <header class="bg-slate-900/75 backdrop-blur-md border-b border-pink-500/20 px-4 md:px-6 py-3.5 flex justify-between items-center sticky top-0 z-20">
             <div>
                 <h2 class="text-sm md:text-base font-bold text-slate-100 flex items-center gap-2">
                     <i data-lucide="users" class="w-5 h-5 text-pink-400"></i>
-                    <span>Equipo & Usuarios del Sistema</span>
+                    <span>Equipo &amp; Usuarios del Sistema</span>
                 </h2>
                 <p class="text-[11px] text-slate-400">Panel exclusivo de Administrador para gestionar colaboradores y cuentas de acceso</p>
             </div>
             <div class="flex items-center gap-3">
+                <!-- Nombre y rol del admin activo (llenado dinámicamente por app.js) -->
                 <div class="hidden sm:flex flex-col text-right">
                     <span id="headerUsuarioNombre" class="text-xs font-semibold text-slate-200">Administrador</span>
                     <span id="headerUsuarioRol" class="text-[10px] text-pink-400 font-medium">Administrador</span>
                 </div>
+                <!-- Avatar con ícono de escudo para indicar rol de administrador -->
                 <div class="w-8 h-8 rounded-xl bg-pink-500/20 border border-pink-400/40 flex items-center justify-center text-pink-300">
                     <i data-lucide="shield" class="w-4 h-4"></i>
                 </div>
+                <!-- Cerrar sesión: limpia sessionStorage y redirige a login.html -->
                 <button type="button" onclick="cerrarSesion()" title="Cerrar sesión" class="inline-flex items-center gap-1.5 text-xs font-medium bg-rose-500/10 text-rose-300 border border-rose-500/30 px-3 py-2 rounded-xl hover:bg-rose-500/20 hover:border-rose-400/50 transition">
                     <i data-lucide="log-out" class="w-4 h-4"></i>
                     <span class="hidden md:inline">Cerrar Sesión</span>
                 </button>
             </div>
-        </header>
+        </header><!-- /header del panel -->
 
         <div class="flex-1 p-4 md:p-6 space-y-8">
+
+            <!-- -------------------------------------------------------------
+                 TARJETAS DE RESUMEN DEL EQUIPO
+                 Valores llenados por actualizarResumenPersonal(lista) en app.js
+                 cada vez que cargarPersonal() termina de leer la tabla "personal".
+                 IDs: #statTotalPersonal, #statPersonalMasculino, #statPersonalFemenino
+                 ------------------------------------------------------------- -->
             <!-- Tarjetas de Resumen de Personal -->
             <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <!-- KPI 1: Total de colaboradores en la boutique -->
                 <div class="stat-card-magenta p-4 rounded-2xl flex items-center justify-between">
                     <div>
                         <p class="text-xs font-medium text-pink-300/90 uppercase tracking-wider">Equipo de la Boutique</p>
@@ -118,6 +188,7 @@
                     </div>
                 </div>
 
+                <!-- KPI 2: Colaboradores con género masculino (genero = "masculino" o "m") -->
                 <div class="stat-card-violet p-4 rounded-2xl flex items-center justify-between">
                     <div>
                         <p class="text-xs font-medium text-violet-300/90 uppercase tracking-wider">Asesores (Masculino)</p>
@@ -129,6 +200,7 @@
                     </div>
                 </div>
 
+                <!-- KPI 3: Colaboradores con género femenino (genero = "femenino" o "f") -->
                 <div class="stat-card-cyan p-4 rounded-2xl flex items-center justify-between">
                     <div>
                         <p class="text-xs font-medium text-fuchsia-300/90 uppercase tracking-wider">Asesoras (Femenino)</p>
@@ -139,10 +211,17 @@
                         <i data-lucide="user-check" class="w-6 h-6"></i>
                     </div>
                 </div>
-            </section>
+            </section><!-- /tarjetas resumen -->
 
+            <!-- =============================================================
+                 SECCIÓN 1: EQUIPO DE LA BOUTIQUE (tabla "personal")
+                 Gestiona los empleados físicos de la boutique.
+                 Columnas de la tabla: identidad (PK), nombres_apellidos,
+                   genero, telefono, direccion
+                 ============================================================= -->
             <!-- SECCIÓN 1: EQUIPO DE LA BOUTIQUE (PERSONAL) -->
             <section class="space-y-4">
+                <!-- Encabezado de la sección con referencia a la tabla de Supabase -->
                 <div class="flex items-center gap-2 pb-2 border-b border-pink-500/20">
                     <div class="w-8 h-8 rounded-lg bg-pink-500/15 border border-pink-500/30 flex items-center justify-center text-pink-400">
                         <i data-lucide="users" class="w-4 h-4"></i>
@@ -153,7 +232,23 @@
                     </div>
                 </div>
 
+                <!-- Grid: formulario (1 col) + tabla de personal (2 cols) -->
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+
+                    <!-- ===========================================================
+                         FORMULARIO DE REGISTRO DE COLABORADOR
+                         id="personalForm"
+                         -----------------------------------------------------------
+                         Función controladora: guardarPersonal() en app.js
+                           - Solo accesible para rol "admin" (validación interna)
+                           - Operación: .insert() en tabla "personal"
+                           - Tras el insert: llama cargarPersonal() y cargarSelectEmpleados()
+                             para refrescar la tabla y el selector de vincular usuario.
+
+                         Campos → columnas de la tabla "personal" en Supabase:
+                           identidad (PK texto, cédula de identidad),
+                           nombres_apellidos, genero, telefono, direccion
+                         =========================================================== -->
                     <!-- Formulario de Colaborador -->
                     <section class="neon-card p-6 rounded-2xl lg:col-span-1">
                         <div class="flex items-center justify-between mb-5 pb-3 border-b border-slate-800/80">
@@ -166,7 +261,11 @@
                             </div>
                         </div>
 
+                        <!-- FORMULARIO — id="personalForm"
+                             El evento submit es capturado por guardarPersonal() en app.js -->
                         <form id="personalForm" class="space-y-4">
+
+                            <!-- Campo: número de identidad (cédula) — clave primaria en Supabase -->
                             <div>
                                 <label for="identidad" class="block text-xs font-semibold uppercase tracking-wider text-pink-200/80 mb-1.5">
                                     Identidad (Clave Primaria)
@@ -174,12 +273,16 @@
                                 <input type="text" id="identidad" placeholder="0801-1999-12345" required
                                     class="w-full p-2.5 rounded-xl neon-input text-sm">
                             </div>
+
+                            <!-- Campo: nombre completo del colaborador -->
                             <div>
                                 <label for="nombres_apellidos" class="block text-xs font-semibold uppercase tracking-wider text-pink-200/80 mb-1.5">
                                     Nombres y Apellidos
                                 </label>
                                 <input type="text" id="nombres_apellidos" placeholder="Ej: Valeria Mendoza" required class="w-full p-2.5 rounded-xl neon-input text-sm">
                             </div>
+
+                            <!-- Campo: género del colaborador (usado para los contadores de KPIs) -->
                             <div>
                                 <label for="genero" class="block text-xs font-semibold uppercase tracking-wider text-pink-200/80 mb-1.5">
                                     Género
@@ -191,6 +294,8 @@
                                     <option value="Otro">Otro</option>
                                 </select>
                             </div>
+
+                            <!-- Campo: teléfono de contacto del colaborador -->
                             <div>
                                 <label for="telefono" class="block text-xs font-semibold uppercase tracking-wider text-pink-200/80 mb-1.5">
                                     Teléfono de Contacto
@@ -198,12 +303,16 @@
                                 <input type="tel" id="telefono" placeholder="9999-9999" required
                                     class="w-full p-2.5 rounded-xl neon-input text-sm">
                             </div>
+
+                            <!-- Campo: dirección o sucursal donde trabaja el colaborador -->
                             <div>
                                 <label for="direccion" class="block text-xs font-semibold uppercase tracking-wider text-pink-200/80 mb-1.5">
                                     Dirección / Sucursal
                                 </label>
                                 <input type="text" id="direccion" placeholder="Col. Palmira, Distrito Moda" required class="w-full p-2.5 rounded-xl neon-input text-sm">
                             </div>
+
+                            <!-- Botón enviar: dispara guardarPersonal() en app.js -->
                             <div class="pt-2">
                                 <button type="submit"
                                     class="w-full text-white py-2.5 px-4 rounded-xl font-semibold neon-btn text-sm shadow-lg flex items-center justify-center gap-2">
@@ -211,9 +320,21 @@
                                     <span>Registrar Colaborador</span>
                                 </button>
                             </div>
-                        </form>
-                    </section>
+                        </form><!-- /personalForm -->
+                    </section><!-- /formulario colaborador -->
 
+                    <!-- ===========================================================
+                         TABLA DE COLABORADORES DEL EQUIPO
+                         -----------------------------------------------------------
+                         Función controladora: cargarPersonal() en app.js
+                           - Consulta tabla "personal": SELECT identidad, nombres_apellidos,
+                             genero, telefono, direccion
+                           - Rellena #personalTableBody con filas dinámicas
+                           - Llama actualizarResumenPersonal() para actualizar los KPIs
+                         Botón Eliminar por fila:
+                           - Llama eliminarPersonal(identidad) → modal de confirmación
+                           - Solo visible para admin (rol validado internamente en la función)
+                         =========================================================== -->
                     <!-- Tabla de Colaboradores -->
                     <section class="neon-card p-6 rounded-2xl lg:col-span-2 overflow-hidden">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5 pb-3 border-b border-slate-800/80">
@@ -221,24 +342,28 @@
                                 <h4 class="text-sm font-bold text-pink-400 neon-title">Equipo de la Boutique</h4>
                                 <p class="text-xs text-slate-400 mt-0.5">Colaboradores registrados en <span class="text-pink-300 font-medium">Boutique Los Ing's</span></p>
                             </div>
+                            <!-- Botón de actualización manual — llama cargarPersonal() -->
                             <button type="button" onclick="cargarPersonal()" class="px-3 py-1.5 rounded-lg border border-pink-500/35 text-pink-300 text-xs hover:bg-pink-500/10 flex items-center gap-1.5 transition self-start sm:self-auto">
                                 <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
                                 <span>Actualizar</span>
                             </button>
                         </div>
 
+                        <!-- Tabla con scroll — tbody llenado dinámicamente por cargarPersonal() -->
                         <div class="overflow-x-auto max-h-[420px] rounded-xl border border-slate-800/80">
                             <table class="w-full text-left border-collapse">
                                 <thead class="bg-slate-900/95 sticky top-0 z-10 backdrop-blur">
                                     <tr class="border-b border-slate-800 text-pink-200/70 text-xs font-semibold uppercase tracking-wider">
-                                        <th class="py-3.5 px-4">Identidad</th>
-                                        <th class="py-3.5 px-4">Nombres y Apellidos</th>
-                                        <th class="py-3.5 px-4">Género</th>
-                                        <th class="py-3.5 px-4">Teléfono</th>
-                                        <th class="py-3.5 px-4">Dirección</th>
-                                        <th class="py-3.5 px-4 text-center">Acciones</th>
+                                        <th class="py-3.5 px-4">Identidad</th>        <!-- persona.identidad (PK) -->
+                                        <th class="py-3.5 px-4">Nombres y Apellidos</th> <!-- persona.nombres_apellidos -->
+                                        <th class="py-3.5 px-4">Género</th>            <!-- persona.genero (badge) -->
+                                        <th class="py-3.5 px-4">Teléfono</th>          <!-- persona.telefono -->
+                                        <th class="py-3.5 px-4">Dirección</th>         <!-- persona.direccion -->
+                                        <th class="py-3.5 px-4 text-center">Acciones</th> <!-- Botón Eliminar -->
                                     </tr>
                                 </thead>
+                                <!-- Estado inicial: spinner de carga
+                                     Reemplazado por cargarPersonal() al terminar la consulta -->
                                 <tbody id="personalTableBody" class="divide-y divide-slate-800/60 text-sm">
                                     <tr>
                                         <td colspan="6" class="py-8 text-center text-slate-400">
@@ -251,12 +376,20 @@
                                 </tbody>
                             </table>
                         </div>
-                    </section>
-                </div>
-            </section>
+                    </section><!-- /tabla colaboradores -->
+                </div><!-- /grid personal -->
+            </section><!-- /sección 1: personal -->
 
+            <!-- =============================================================
+                 SECCIÓN 2: CUENTAS DE USUARIO DEL SISTEMA (tabla "usuarios")
+                 Permite al admin crear y eliminar cuentas de acceso al panel.
+                 Columnas de la tabla: id, usuario, password, rol, identidad
+                 Roles disponibles: admin, encargado_inventario,
+                   encargado_proveedores, asesor
+                 ============================================================= -->
             <!-- SECCIÓN 2: CUENTAS DE USUARIOS DEL SISTEMA (LOGIN RBAC) -->
             <section class="space-y-4 pt-4 border-t border-slate-800/80">
+                <!-- Encabezado de la sección con referencia a la tabla de Supabase -->
                 <div class="flex items-center gap-2 pb-2 border-b border-pink-500/20">
                     <div class="w-8 h-8 rounded-lg bg-pink-500/15 border border-pink-500/30 flex items-center justify-center text-pink-400">
                         <i data-lucide="shield" class="w-4 h-4"></i>
@@ -267,7 +400,29 @@
                     </div>
                 </div>
 
+                <!-- Grid: formulario (1 col) + tabla de usuarios (2 cols) -->
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+
+                    <!-- ===========================================================
+                         FORMULARIO DE CREACIÓN DE CUENTA DE USUARIO
+                         id="usuarioForm"
+                         -----------------------------------------------------------
+                         Función controladora: guardarUsuario() en app.js
+                           - Solo accesible para rol "admin" (validación interna)
+                           - Operación: .insert() en tabla "usuarios"
+                           - Lee campos con fallback: #nuevoUsuario o #loginUsuario,
+                             #nuevoPassword o #passwordUsuario, #nuevoRol o #rolUsuario
+                           - El campo #nuevoEmpleadoIdentidad vincula al colaborador
+                             de la tabla "personal" (campo "identidad")
+
+                         Roles que se pueden asignar:
+                           - admin: acceso total al sistema
+                           - encargado_inventario: CRUD completo del catálogo (Empleado)
+                           - encargado_proveedores: CRUD proveedores + catálogo lectura
+                           - asesor: solo lectura del catálogo de prendas
+
+                         Restricción: no se puede eliminar la cuenta del usuario activo.
+                         =========================================================== -->
                     <!-- Formulario de Nuevo Usuario -->
                     <section class="neon-card p-6 rounded-2xl lg:col-span-1">
                         <div class="flex items-center justify-between mb-5 pb-3 border-b border-slate-800/80">
@@ -280,7 +435,11 @@
                             </div>
                         </div>
 
+                        <!-- FORMULARIO — id="usuarioForm"
+                             El evento submit es capturado por guardarUsuario() en app.js -->
                         <form id="usuarioForm" class="space-y-4">
+
+                            <!-- Campo: nombre de usuario para el login (columna "usuario" en Supabase) -->
                             <div>
                                 <label for="nuevoUsuario" class="block text-xs font-semibold uppercase tracking-wider text-pink-200/80 mb-1.5">
                                     Nombre de Usuario (Login) *
@@ -289,6 +448,7 @@
                                     class="w-full p-2.5 rounded-xl neon-input text-sm">
                             </div>
 
+                            <!-- Campo: contraseña de acceso (columna "password" en Supabase) -->
                             <div>
                                 <label for="nuevoPassword" class="block text-xs font-semibold uppercase tracking-wider text-pink-200/80 mb-1.5">
                                     Contraseña *
@@ -297,29 +457,40 @@
                                     class="w-full p-2.5 rounded-xl neon-input text-sm">
                             </div>
 
+                            <!-- Campo: rol del sistema (columna "rol" en Supabase)
+                                 Define qué páginas y operaciones puede realizar el usuario -->
                             <div>
                                 <label for="nuevoRol" class="block text-xs font-semibold uppercase tracking-wider text-pink-200/80 mb-1.5">
                                     Rol Asignado *
                                 </label>
                                 <select id="nuevoRol" required class="w-full p-2.5 rounded-xl neon-input text-sm">
                                     <option value="" disabled selected>Seleccione un rol</option>
+                                    <!-- admin: acceso total (inventario, personal, usuarios, proveedores) -->
                                     <option value="admin">Administrador (Acceso total)</option>
+                                    <!-- encargado_inventario: CRUD catálogo — equivale al rol "Empleado" de la rúbrica -->
                                     <option value="encargado_inventario">Encargado de Inventario (CRUD Catálogo)</option>
+                                    <!-- encargado_proveedores: CRUD proveedores, catálogo en solo lectura -->
                                     <option value="encargado_proveedores">Encargado de Proveedores (CRUD Proveedores, Catálogo lectura)</option>
+                                    <!-- asesor: solo lectura del catálogo de prendas -->
                                     <option value="asesor">Asesor de Moda (Catálogo solo lectura)</option>
                                 </select>
                             </div>
 
+                            <!-- Campo: vincular la cuenta al registro en la tabla "personal"
+                                 El select se rellena dinámicamente por cargarSelectEmpleados() en app.js
+                                 con los colaboradores registrados. Campo "identidad" en tabla "usuarios". -->
                             <div>
                                 <label for="nuevoEmpleadoIdentidad" class="block text-xs font-semibold uppercase tracking-wider text-pink-200/80 mb-1.5">
                                     Colaborador / Empleado Vinculado
                                 </label>
+                                <!-- Las opciones son llenadas por cargarSelectEmpleados() en app.js -->
                                 <select id="nuevoEmpleadoIdentidad" class="w-full p-2.5 rounded-xl neon-input text-sm">
                                     <option value="">-- Sin vincular a colaborador --</option>
                                 </select>
                                 <p class="text-[11px] text-slate-500 mt-1">Vincula esta cuenta con el registro de la persona en el equipo.</p>
                             </div>
 
+                            <!-- Botón enviar: dispara guardarUsuario() en app.js -->
                             <div class="pt-2">
                                 <button type="submit" id="btnCrearUsuario"
                                     class="w-full text-white py-2.5 px-4 rounded-xl font-semibold neon-btn text-sm shadow-lg flex items-center justify-center gap-2">
@@ -327,9 +498,25 @@
                                     <span>Crear Cuenta de Usuario</span>
                                 </button>
                             </div>
-                        </form>
-                    </section>
+                        </form><!-- /usuarioForm -->
+                    </section><!-- /formulario usuario -->
 
+                    <!-- ===========================================================
+                         TABLA DE CUENTAS DE USUARIO REGISTRADAS
+                         -----------------------------------------------------------
+                         Función controladora: cargarUsuarios() en app.js
+                           - Consulta tabla "usuarios": SELECT *
+                           - Resuelve "identidad" → "nombres_apellidos" consultando
+                             la tabla "personal" para mostrar el nombre del colaborador
+                           - Rellena #usuariosTableBody con filas dinámicas
+                         Columnas mostradas:
+                           1. Usuario    → u.usuario
+                           2. Rol en Sistema → u.rol formateado como badge de color
+                           3. Colaborador Vinculado → nombre del personal asociado
+                           4. Acciones → botón Eliminar (o "Sesión actual" si es el propio admin)
+                         Restricción: el usuario activo ve "Sesión actual" en su fila
+                           y no puede eliminarse a sí mismo.
+                         =========================================================== -->
                     <!-- Tabla de Cuentas de Usuario -->
                     <section class="neon-card p-6 rounded-2xl lg:col-span-2 overflow-hidden">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5 pb-3 border-b border-slate-800/80">
@@ -337,22 +524,26 @@
                                 <h4 class="text-sm font-bold text-pink-400 neon-title">Cuentas Registradas</h4>
                                 <p class="text-xs text-slate-400 mt-0.5">Usuarios autorizados para acceder al sistema</p>
                             </div>
+                            <!-- Actualización manual: recarga usuarios y el selector de empleados -->
                             <button type="button" onclick="cargarUsuarios(); cargarSelectEmpleados();" class="px-3 py-1.5 rounded-lg border border-pink-500/35 text-pink-300 text-xs hover:bg-pink-500/10 flex items-center gap-1.5 transition self-start sm:self-auto">
                                 <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
                                 <span>Actualizar</span>
                             </button>
                         </div>
 
+                        <!-- Tabla con scroll — tbody llenado dinámicamente por cargarUsuarios() -->
                         <div class="overflow-x-auto max-h-[420px] rounded-xl border border-slate-800/80">
                             <table class="w-full text-left border-collapse">
                                 <thead class="bg-slate-900/95 sticky top-0 z-10 backdrop-blur">
                                     <tr class="border-b border-slate-800 text-pink-200/70 text-xs font-semibold uppercase tracking-wider">
-                                        <th class="py-3.5 px-4">Usuario</th>
-                                        <th class="py-3.5 px-4">Rol en Sistema</th>
-                                        <th class="py-3.5 px-4">Colaborador Vinculado</th>
-                                        <th class="py-3.5 px-4 text-center">Acciones</th>
+                                        <th class="py-3.5 px-4">Usuario</th>              <!-- u.usuario -->
+                                        <th class="py-3.5 px-4">Rol en Sistema</th>       <!-- u.rol (badge de color) -->
+                                        <th class="py-3.5 px-4">Colaborador Vinculado</th> <!-- u.identidad → personal.nombres_apellidos -->
+                                        <th class="py-3.5 px-4 text-center">Acciones</th> <!-- Eliminar o "Sesión actual" -->
                                     </tr>
                                 </thead>
+                                <!-- Estado inicial: spinner de carga
+                                     Reemplazado por cargarUsuarios() al terminar la consulta -->
                                 <tbody id="usuariosTableBody" class="divide-y divide-slate-800/60 text-sm">
                                     <tr>
                                         <td colspan="4" class="py-8 text-center text-slate-400">
@@ -365,14 +556,21 @@
                                 </tbody>
                             </table>
                         </div>
-                    </section>
-                </div>
-            </section>
+                    </section><!-- /tabla usuarios -->
+                </div><!-- /grid usuarios -->
+            </section><!-- /sección 2: usuarios -->
 
-        </div>
-    </div>
+        </div><!-- /contenido interior -->
+    </div><!-- /área de contenido principal -->
 
+    <!-- =====================================================================
+         SCRIPTS FINALES
+         La inicialización de cargarPersonal(), cargarUsuarios(),
+         cargarSelectEmpleados() y los listeners de los formularios se realiza
+         en el DOMContentLoaded de app.js (ya cargado en el <head>).
+         ===================================================================== -->
     <script>
+        // Renderizar íconos Lucide con trazo uniforme de 1.75px
         lucide.createIcons({ attrs: { 'stroke-width': 1.75 } });
     </script>
 </body>

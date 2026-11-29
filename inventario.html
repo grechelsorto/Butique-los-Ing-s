@@ -4,21 +4,54 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Catálogo de Prendas | Boutique Los Ing's</title>
+
+    <!-- =====================================================================
+         DEPENDENCIAS EXTERNAS
+         Tailwind CSS, Lucide Icons y Supabase JS deben cargarse antes de app.js.
+         ===================================================================== -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <link rel="stylesheet" href="style.css">
+
+    <!-- app.js cargado en el <head> para que protegerPagina() esté disponible
+         antes de que el body se renderice — evita parpadeo de contenido no autorizado -->
     <script src="app.js"></script>
     <script>
+        /*
+         * PROTECCIÓN DE PÁGINA — Restricción por rol
+         * -------------------------------------------
+         * protegerPagina() (definida en app.js) verifica sessionStorage:
+         *   - Si no hay sesión → redirige inmediatamente a login.html
+         *   - Si el rol NO está en la lista → redirige al primer panel permitido
+         *
+         * Roles con acceso a esta página:
+         *   - admin            → acceso completo (CRUD: agregar, editar, eliminar prendas)
+         *   - encargado_inventario → CRUD completo del catálogo (Empleado de inventario)
+         *   - encargado_proveedores → solo lectura del catálogo (formulario oculto)
+         *   - asesor           → solo lectura del catálogo (formulario oculto)
+         *
+         * Los roles de solo lectura ven el banner #bannerSoloLecturaInventario
+         * y tienen ocultos el formulario y los botones Editar/Eliminar.
+         * Esto es aplicado por aplicarPermisosInventario() en app.js.
+         */
         protegerPagina(["admin", "encargado_inventario", "encargado_proveedores", "asesor"]);
     </script>
 </head>
 
+<!-- Layout flex de dos columnas en md+: sidebar fijo izquierda + contenido derecha -->
 <body class="min-h-screen flex flex-col md:flex-row antialiased selection:bg-pink-500/30 selection:text-pink-200">
 
-    <!-- Menú Lateral Responsivo (Colapsable en móvil) -->
+    <!-- =====================================================================
+         SIDEBAR / MENÚ LATERAL DE NAVEGACIÓN
+         - En móvil: se muestra como barra superior colapsable (hamburger)
+         - En desktop (md+): barra vertical fija a la izquierda
+         - Los enlaces visibles varían según el rol (gestionado por
+           configurarSidebarYHeader() en app.js que oculta/muestra ítems)
+         ===================================================================== -->
     <aside class="sidebar w-full md:w-64 p-4 md:p-5 flex flex-col justify-between shrink-0 sticky top-0 z-30 md:h-screen border-b md:border-b-0 border-pink-500/20">
         <div>
+            <!-- Logo y nombre de la boutique (enlace al catálogo público) -->
             <div class="flex items-center justify-between">
                 <a href="index.html" class="flex items-center gap-2.5 group">
                     <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-pink-500/25 to-violet-500/25 border border-pink-400/35 flex items-center justify-center shadow-lg shadow-pink-500/10 group-hover:border-pink-400/60 transition">
@@ -26,40 +59,55 @@
                     </div>
                     <div>
                         <h1 class="text-sm font-bold text-pink-400 tracking-wide neon-title">Boutique Los Ing's</h1>
-                        <p class="text-[11px] text-slate-400">Moda & Alta Costura</p>
+                        <p class="text-[11px] text-slate-400">Moda &amp; Alta Costura</p>
                     </div>
                 </a>
 
+                <!-- Controles móviles: botón Salir + hamburger (solo visible en mobile) -->
                 <div class="flex items-center gap-2 md:hidden">
+                    <!-- Cerrar sesión — llama a cerrarSesion() en app.js -->
                     <button type="button" onclick="cerrarSesion()" class="text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/35 px-2.5 py-1.5 rounded-lg hover:bg-rose-500/25 transition flex items-center gap-1">
                         <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
                         <span>Salir</span>
                     </button>
+                    <!-- Hamburger: alterna la visibilidad del menú #mobileMenu -->
                     <button type="button" onclick="document.getElementById('mobileMenu').classList.toggle('hidden')" aria-label="Abrir menú" class="p-2 rounded-lg bg-slate-800/80 border border-slate-700 text-slate-300 hover:text-pink-400 hover:border-pink-500/40 transition">
                         <i data-lucide="menu" class="w-5 h-5"></i>
                     </button>
                 </div>
             </div>
 
+            <!-- -----------------------------------------------------------------
+                 MENÚ DE NAVEGACIÓN PRINCIPAL
+                 id="mobileMenu" — oculto en móvil por defecto, visible en md+
+                 Los enlaces son rellenados/ocultados por configurarSidebarYHeader()
+                 según el rol del usuario logueado (sessionStorage.getItem("rol")).
+                 Link activo de esta página: #linkNavInventario con clase nav-link-active
+                 ----------------------------------------------------------------- -->
             <nav id="mobileMenu" class="hidden md:block mt-6 space-y-1.5 text-sm">
                 <p class="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Boutique</p>
+                <!-- Enlace al catálogo público (sin login) -->
                 <a href="index.html" id="linkNavInicio" class="flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-pink-500/10 hover:text-pink-200 transition">
                     <i data-lucide="home" class="w-4 h-4 text-pink-400"></i>
                     <span>Inicio (Público)</span>
                 </a>
+                <!-- ACTIVO: esta página — Catálogo de Prendas -->
                 <a href="inventario.html" id="linkNavInventario" class="nav-link-active flex items-center space-x-3 px-3.5 py-2.5 rounded-xl font-medium transition">
                     <i data-lucide="shirt" class="w-4 h-4 text-pink-400"></i>
                     <span>Catálogo de Prendas</span>
                 </a>
+                <!-- Equipo y Usuarios: visible solo para admin (oculto por JS para otros roles) -->
                 <a href="personal.html" id="linkNavPersonal" class="flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-pink-500/10 hover:text-pink-200 transition">
                     <i data-lucide="users" class="w-4 h-4 text-pink-400"></i>
-                    <span>Equipo & Usuarios</span>
+                    <span>Equipo &amp; Usuarios</span>
                 </a>
+                <!-- Proveedores: visible para admin y encargado_proveedores -->
                 <a href="proveedores.html" id="linkNavProveedores" class="flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-pink-500/10 hover:text-pink-200 transition">
                     <i data-lucide="truck" class="w-4 h-4 text-pink-400"></i>
                     <span>Proveedores</span>
                 </a>
 
+                <!-- Botón de cerrar sesión dentro del menú mobile -->
                 <div class="pt-3 md:hidden border-t border-slate-800/80 space-y-1.5">
                     <button type="button" onclick="cerrarSesion()" class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-rose-300 hover:bg-rose-500/10 transition">
                         <i data-lucide="log-out" class="w-4 h-4 text-rose-400"></i>
@@ -69,6 +117,7 @@
             </nav>
         </div>
 
+        <!-- Indicador de estado de sincronización (decorativo) — visible solo en desktop -->
         <div class="hidden md:block pt-4 border-t border-slate-800/80">
             <div class="flex items-center gap-2 text-xs text-slate-400">
                 <span class="w-2 h-2 rounded-full bg-pink-400 animate-pulse"></span>
@@ -76,11 +125,21 @@
             </div>
             <p class="text-[11px] text-slate-500 mt-1">Boutique Los Ing's • Temporada Actual</p>
         </div>
-    </aside>
+    </aside><!-- /sidebar -->
 
-    <!-- Contenedor Principal del Panel -->
+    <!-- =====================================================================
+         ÁREA DE CONTENIDO PRINCIPAL DEL PANEL
+         Ocupa el espacio restante junto al sidebar en desktop.
+         ===================================================================== -->
     <div class="flex-1 flex flex-col min-h-screen min-w-0">
-        <!-- Encabezado con información del usuario conectado y botón Cerrar Sesión -->
+
+        <!-- -----------------------------------------------------------------
+             HEADER DEL PANEL
+             Muestra nombre y rol del usuario logueado (rellenados por
+             configurarSidebarYHeader() en app.js via #headerUsuarioNombre y
+             #headerUsuarioRol).
+             Incluye botón de cerrar sesión — llama a cerrarSesion() en app.js.
+             ----------------------------------------------------------------- -->
         <header class="bg-slate-900/75 backdrop-blur-md border-b border-pink-500/20 px-4 md:px-6 py-3.5 flex justify-between items-center sticky top-0 z-20">
             <div>
                 <h2 class="text-sm md:text-base font-bold text-slate-100 flex items-center gap-2">
@@ -90,23 +149,34 @@
                 <p class="text-[11px] text-slate-400">Gestión de prendas, existencias, tallas y precios de la boutique</p>
             </div>
             <div class="flex items-center gap-3">
+                <!-- Nombre y rol del usuario activo (llenados dinámicamente por app.js) -->
                 <div class="hidden sm:flex flex-col text-right">
                     <span id="headerUsuarioNombre" class="text-xs font-semibold text-slate-200">Usuario</span>
                     <span id="headerUsuarioRol" class="text-[10px] text-pink-400 font-medium">Rol</span>
                 </div>
+                <!-- Avatar del usuario -->
                 <div class="w-8 h-8 rounded-xl bg-pink-500/20 border border-pink-400/40 flex items-center justify-center text-pink-300">
                     <i data-lucide="user" class="w-4 h-4"></i>
                 </div>
+                <!-- Botón cerrar sesión — llama cerrarSesion() que limpia sessionStorage -->
                 <button type="button" onclick="cerrarSesion()" title="Cerrar sesión" class="inline-flex items-center gap-1.5 text-xs font-medium bg-rose-500/10 text-rose-300 border border-rose-500/30 px-3 py-2 rounded-xl hover:bg-rose-500/20 hover:border-rose-400/50 transition">
                     <i data-lucide="log-out" class="w-4 h-4"></i>
                     <span class="hidden md:inline">Cerrar Sesión</span>
                 </button>
             </div>
-        </header>
+        </header><!-- /header del panel -->
 
+        <!-- Contenido interior del panel con espaciado -->
         <div class="flex-1 p-4 md:p-6 space-y-6">
-            <!-- Tarjetas de Resumen -->
+
+            <!-- -------------------------------------------------------------
+                 TARJETAS DE RESUMEN / KPIs DEL INVENTARIO
+                 Los valores son llenados por actualizarResumenInventario() en app.js
+                 cada vez que cargarInventario() termina de leer la tabla "productos".
+                 IDs: #statTotalProductos, #statUnidadesStock, #statValorInventario
+                 ------------------------------------------------------------- -->
             <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <!-- KPI 1: Total de modelos/estilos distintos en el catálogo -->
                 <div class="stat-card-magenta p-4 rounded-2xl flex items-center justify-between">
                     <div>
                         <p class="text-xs font-medium text-pink-300/90 uppercase tracking-wider">Modelos de Prendas</p>
@@ -118,6 +188,7 @@
                     </div>
                 </div>
 
+                <!-- KPI 2: Total de unidades físicas disponibles en stock -->
                 <div class="stat-card-violet p-4 rounded-2xl flex items-center justify-between">
                     <div>
                         <p class="text-xs font-medium text-violet-300/90 uppercase tracking-wider">Unidades en Stock</p>
@@ -129,6 +200,8 @@
                     </div>
                 </div>
 
+                <!-- KPI 3: Valor total del inventario en Lempiras
+                     Calculado como SUM(precio * cantidad) por actualizarResumenInventario() -->
                 <div class="stat-card-cyan p-4 rounded-2xl flex items-center justify-between">
                     <div>
                         <p class="text-xs font-medium text-fuchsia-300/90 uppercase tracking-wider">Valor del Inventario</p>
@@ -139,15 +212,36 @@
                         <i data-lucide="badge-dollar-sign" class="w-6 h-6"></i>
                     </div>
                 </div>
-            </section>
+            </section><!-- /tarjetas resumen -->
 
-            <!-- Grid Principal: Formulario (1 col) + Tabla (2 cols, o 3 cols en solo lectura) -->
+            <!-- -------------------------------------------------------------
+                 GRID PRINCIPAL: FORMULARIO + TABLA DEL CATÁLOGO
+                 Layout: 1 columna formulario | 2 columnas tabla (en lg+)
+                 El formulario se oculta para roles de solo lectura mediante
+                 aplicarPermisosInventario() en app.js.
+                 ------------------------------------------------------------- -->
             <main class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-                
-                <!-- Columna del Formulario (se oculta automáticamente en roles de solo lectura) -->
+
+                <!-- ===========================================================
+                     COLUMNA 1: FORMULARIO DE GESTIÓN DE PRENDAS
+                     id="columnaFormularioInventario"
+                     -----------------------------------------------------------
+                     Visible para: admin, encargado_inventario
+                     Oculto para: encargado_proveedores, asesor (solo lectura)
+                     Operaciones:
+                       - Agregar prenda nueva: guardarProducto() con .insert()
+                       - Editar prenda: prepararEdicion() rellena campos,
+                         guardarProducto() actualiza con .update() en Supabase
+                       - Cancelar edición: cancelarEdicionProducto() limpia el form
+                       - Generar fotografía IA: generarFotografiaProducto() llama a Imagen API
+                     Campos del form → columnas de la tabla "productos" en Supabase:
+                       nombre, cantidad, precio, imagenes (JSONB con URLs de fotos)
+                     =========================================================== -->
                 <section id="columnaFormularioInventario" class="neon-card p-6 rounded-2xl lg:col-span-1">
                     <div class="flex items-center justify-between mb-5 pb-3 border-b border-slate-800/80">
                         <div>
+                            <!-- El título cambia entre "Nueva Prenda" y "Editar Prenda"
+                                 según el modo activo, controlado por prepararEdicion() en app.js -->
                             <h2 id="formProductoTitulo" class="text-base font-bold text-pink-400 neon-title">Nueva Prenda</h2>
                             <p class="text-xs text-slate-400 mt-0.5">Registra un artículo en la colección</p>
                         </div>
@@ -156,19 +250,28 @@
                         </div>
                     </div>
 
+                    <!-- FORMULARIO — id="productForm"
+                         El evento submit es capturado por guardarProducto() en app.js
+                         (listener agregado en DOMContentLoaded). -->
                     <form id="productForm" class="space-y-4">
+
+                        <!-- Campo: nombre/descripción de la prenda -->
                         <div>
                             <label for="nombre" class="block text-xs font-semibold uppercase tracking-wider text-pink-200/80 mb-1.5">
                                 Prenda / Descripción y Talla
                             </label>
                             <input type="text" id="nombre" placeholder="Ej: Blusa floral talla M" required class="w-full p-2.5 rounded-xl neon-input text-sm">
                         </div>
+
+                        <!-- Campo: unidades disponibles en stock -->
                         <div>
                             <label for="cantidad" class="block text-xs font-semibold uppercase tracking-wider text-pink-200/80 mb-1.5">
                                 Unidades en stock
                             </label>
                             <input type="number" id="cantidad" min="0" placeholder="Ej: 15" required class="w-full p-2.5 rounded-xl neon-input text-sm">
                         </div>
+
+                        <!-- Campo: precio de venta en Lempiras hondureños -->
                         <div>
                             <label for="precio" class="block text-xs font-semibold uppercase tracking-wider text-pink-200/80 mb-1.5">
                                 Precio en Lempiras (L)
@@ -176,79 +279,105 @@
                             <input type="number" step="0.01" min="0" id="precio" placeholder="Ej: 450.00" required class="w-full p-2.5 rounded-xl neon-input text-sm">
                         </div>
 
-<!-- FOTOGRAFÍA DEL PRODUCTO -->
-<div class="space-y-3 pt-3 border-t border-slate-800/80">
+                        <!-- =======================================================
+                             SUBSECCIÓN: FOTOGRAFÍA DEL PRODUCTO (Generación con IA)
+                             -------------------------------------------------------
+                             generarFotografiaProducto() en app.js:
+                               1. Lee el texto de #descripcionImagen
+                               2. Llama a la Imagen API (Google AI)
+                               3. Guarda la URL en imagenProductoGenerada (variable global)
+                               4. Muestra la vista previa en #vistaPreviaProducto
+                             La imagen se sube a Supabase Storage al guardar la prenda.
+                             ======================================================= -->
+                        <div class="space-y-3 pt-3 border-t border-slate-800/80">
+                            <div>
+                                <label for="descripcionImagen" class="block text-xs font-semibold uppercase tracking-wider text-pink-200/80 mb-1.5">
+                                    Fotografía del producto
+                                </label>
+                                <p class="text-xs text-slate-400 mb-3">
+                                    Genera una fotografía profesional para el catálogo de la boutique.
+                                </p>
+                                <!-- Texto descriptivo para la IA generadora de imágenes -->
+                                <textarea
+                                    id="descripcionImagen"
+                                    rows="3"
+                                    placeholder="Ejemplo: Vestido negro elegante, fondo blanco, iluminación profesional..."
+                                    class="w-full rounded-xl bg-slate-900 border border-slate-700 text-slate-200 p-3 text-sm focus:border-pink-400 focus:outline-none"
+                                ></textarea>
 
-    <div>
-        <label for="descripcionImagen" class="block text-xs font-semibold uppercase tracking-wider text-pink-200/80 mb-1.5">
-            Fotografía del producto
-        </label>
+                                <!-- Botón que dispara generarFotografiaProducto() en app.js -->
+                                <button
+                                    type="button"
+                                    id="btnGenerarFotografia"
+                                    class="w-full mt-3 text-violet-200 bg-violet-500/10 border border-violet-500/40 hover:bg-violet-500/20 py-2.5 px-4 rounded-xl font-semibold text-sm transition flex items-center justify-center gap-2">
+                                    <i data-lucide="image-plus" class="w-4 h-4"></i>
+                                    <span>Generar fotografía con IA</span>
+                                </button>
 
-        <p class="text-xs text-slate-400 mb-3">
-            Genera una fotografía profesional para el catálogo de la boutique.
-        </p>
+                                <!-- Estado de la generación: "Generando...", "Listo", errores -->
+                                <p
+                                    id="estadoGeneracionImagen"
+                                    class="text-xs text-slate-400 mt-2"
+                                    aria-live="polite">
+                                </p>
+                            </div>
 
-        <textarea
-            id="descripcionImagen"
-            rows="3"
-            placeholder="Ejemplo: Vestido negro elegante, fondo blanco, iluminación profesional..."
-            class="w-full rounded-xl bg-slate-900 border border-slate-700 text-slate-200 p-3 text-sm focus:border-pink-400 focus:outline-none"
-        ></textarea>
+                            <!-- Vista previa de la fotografía generada (oculta hasta generarla) -->
+                            <div id="contenedorVistaPrevia" class="hidden">
+                                <p class="text-xs text-slate-400 mb-2">Vista previa de la fotografía:</p>
+                                <img
+                                    id="vistaPreviaProducto"
+                                    src=""
+                                    alt="Fotografía del producto"
+                                    class="w-full max-h-64 object-contain rounded-xl border border-pink-500/30 bg-slate-900/70 p-2">
+                            </div>
+                        </div><!-- /fotografía -->
 
-        <button
-            type="button"
-            id="btnGenerarFotografia"
-            class="w-full mt-3 text-violet-200 bg-violet-500/10 border border-violet-500/40 hover:bg-violet-500/20 py-2.5 px-4 rounded-xl font-semibold text-sm transition flex items-center justify-center gap-2">
-
-            <i data-lucide="image-plus" class="w-4 h-4"></i>
-            <span>Generar fotografía con IA</span>
-        </button>
-
-        <p
-            id="estadoGeneracionImagen"
-            class="text-xs text-slate-400 mt-2"
-            aria-live="polite">
-        </p>
-    </div>
-
-    <!-- VISTA PREVIA -->
-    <div id="contenedorVistaPrevia" class="hidden">
-        <p class="text-xs text-slate-400 mb-2">
-            Vista previa de la fotografía:
-        </p>
-
-        <img
-            id="vistaPreviaProducto"
-            src=""
-            alt="Fotografía del producto"
-            class="w-full max-h-64 object-contain rounded-xl border border-pink-500/30 bg-slate-900/70 p-2">
-    </div>
-
-</div>
-
+                        <!-- Botones de acción del formulario -->
                         <div class="space-y-2.5 pt-2">
+                            <!-- Guardar: agrega nueva prenda o actualiza la editada en Supabase -->
                             <button type="submit" id="btnGuardarProducto" class="w-full text-white py-2.5 px-4 rounded-xl font-semibold neon-btn text-sm shadow-lg flex items-center justify-center gap-2">
                                 <i data-lucide="check" class="w-4 h-4"></i>
                                 <span>Guardar Prenda</span>
                             </button>
+                            <!-- Cancelar edición: visible solo cuando hay una prenda en edición
+                                 Llama a cancelarEdicionProducto() que limpia el form y oculta este botón -->
                             <button type="button" id="btnCancelarEdicion" class="hidden w-full text-slate-300 bg-slate-800/90 border border-slate-700 hover:bg-slate-700 hover:text-white py-2.5 px-4 rounded-xl font-medium text-sm transition flex items-center justify-center gap-2">
                                 <i data-lucide="x" class="w-4 h-4"></i>
                                 <span>Cancelar edición</span>
                             </button>
                         </div>
-                    </form>
+                    </form><!-- /productForm -->
 
+                    <!-- Botón para cargar productos de ejemplo desde app.js
+                         Solo visible para admin y encargado_inventario
+                         (oculto para asesor y encargado_proveedores por aplicarPermisosInventario) -->
                     <div class="mt-4 pt-4 border-t border-slate-800/80">
                         <button type="button" id="btnCargarEjemplos" onclick="cargarProductosEjemplo()" class="w-full text-pink-300 bg-pink-500/10 border border-pink-500/30 hover:bg-pink-500/20 hover:border-pink-400/60 py-2.5 px-4 rounded-xl font-medium text-sm transition flex items-center justify-center gap-2">
                             <i data-lucide="package-plus" class="w-4 h-4 text-pink-300"></i>
                             <span>Cargar productos de ejemplo</span>
                         </button>
                     </div>
-                </section>
+                </section><!-- /columna formulario -->
 
-                <!-- Columna de la Tabla -->
+                <!-- ===========================================================
+                     COLUMNA 2 y 3: TABLA DEL CATÁLOGO DE PRENDAS
+                     id="columnaTablaInventario"
+                     -----------------------------------------------------------
+                     Función controladora: cargarInventario() en app.js
+                       - Consulta tabla "productos" en Supabase: SELECT *
+                       - Rellena #productTableBody con filas dinámicas
+                       - Cada fila tiene botones Editar y Eliminar
+                         (ocultados por aplicarPermisosInventario() en roles de solo lectura)
+                     Botones por fila:
+                       - Editar: llama prepararEdicion(producto) → rellena el form
+                       - Eliminar: llama eliminarProducto(id) → modal de confirmación
+                                   luego .delete() en Supabase
+                     =========================================================== -->
                 <section id="columnaTablaInventario" class="neon-card p-6 rounded-2xl lg:col-span-2 overflow-hidden">
-                    <!-- Banner de Modo Solo Lectura (visible para asesor y encargado_proveedores) -->
+
+                    <!-- Banner de modo solo lectura — visible para encargado_proveedores y asesor
+                         Mostrado por aplicarPermisosInventario() cuando el rol no tiene CRUD -->
                     <div id="bannerSoloLecturaInventario" class="hidden mb-5 p-3.5 rounded-xl bg-violet-500/10 border border-violet-500/30 text-violet-200 text-xs flex items-center justify-between gap-3">
                         <div class="flex items-center gap-2.5">
                             <i data-lucide="eye" class="w-4 h-4 text-violet-400 shrink-0"></i>
@@ -257,17 +386,21 @@
                         <span class="px-2.5 py-0.5 rounded-full bg-violet-500/20 text-[11px] font-semibold border border-violet-500/40 text-violet-200 shrink-0">Lectura</span>
                     </div>
 
+                    <!-- Encabezado de la sección tabla con botón de actualización manual -->
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5 pb-3 border-b border-slate-800/80">
                         <div>
                             <h2 class="text-base font-bold text-pink-400 neon-title">Catálogo de Prendas</h2>
                             <p class="text-xs text-slate-400 mt-0.5">Colección disponible en <span class="text-pink-300 font-medium">Boutique Los Ing's</span></p>
                         </div>
+                        <!-- Botón que vuelve a llamar cargarInventario() para refrescar datos -->
                         <button type="button" onclick="cargarInventario()" class="px-3 py-1.5 rounded-lg border border-pink-500/35 text-pink-300 text-xs hover:bg-pink-500/10 flex items-center gap-1.5 transition self-start sm:self-auto">
                             <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
                             <span>Actualizar</span>
                         </button>
                     </div>
 
+                    <!-- Tabla de prendas con scroll horizontal y vertical
+                         El tbody #productTableBody es llenado dinámicamente por cargarInventario() -->
                     <div class="overflow-x-auto max-h-[520px] rounded-xl border border-slate-800/80">
                         <table class="w-full text-left border-collapse">
                             <thead class="bg-slate-900/95 sticky top-0 z-10 backdrop-blur">
@@ -275,9 +408,13 @@
                                     <th class="py-3.5 px-4">Prenda / Modelo</th>
                                     <th class="py-3.5 px-4">Unidades en stock</th>
                                     <th class="py-3.5 px-4">Precio (L)</th>
+                                    <!-- Columna Acciones: oculta para roles de solo lectura
+                                         (id="thAccionesInventario", gestionado por aplicarPermisosInventario) -->
                                     <th id="thAccionesInventario" class="py-3.5 px-4 text-center">Acciones</th>
                                 </tr>
                             </thead>
+                            <!-- Estado inicial: spinner de carga
+                                 Reemplazado por cargarInventario() al terminar la consulta -->
                             <tbody id="productTableBody" class="divide-y divide-slate-800/60 text-sm">
                                 <tr>
                                     <td colspan="4" class="py-8 text-center text-slate-400">
@@ -290,13 +427,20 @@
                             </tbody>
                         </table>
                     </div>
-                </section>
+                </section><!-- /columna tabla -->
 
-            </main>
-        </div>
-    </div>
+            </main><!-- /grid principal -->
+        </div><!-- /contenido interior -->
+    </div><!-- /área de contenido principal -->
 
+    <!-- =====================================================================
+         SCRIPTS FINALES
+         lucide.createIcons(): renderiza todos los <i data-lucide="..."> de la página.
+         La inicialización de cargarInventario(), listeners del form, etc.
+         se realiza en el DOMContentLoaded de app.js (ya cargado en el <head>).
+         ===================================================================== -->
     <script>
+        // Renderizar íconos Lucide con trazo uniforme de 1.75px
         lucide.createIcons({ attrs: { 'stroke-width': 1.75 } });
     </script>
 </body>

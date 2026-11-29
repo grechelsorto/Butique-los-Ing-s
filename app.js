@@ -1982,7 +1982,66 @@ function filtrarCatalogoPublico(termino) {
 }
 
 /* ==========================================================================
-   PASO 9: INICIALIZACIÓN AUTOMÁTICA POR PÁGINA
+   PASO 9: FORMULARIO DE CONTACTO PÚBLICO (contacto.html)
+   Tabla Supabase: mensajes_contacto
+   Columnas: id (bigserial PK), nombre, correo, asunto, mensaje, fecha_envio (timestamptz default now())
+   ========================================================================== */
+
+/**
+ * enviarMensajeContacto({ nombre, correo, asunto, mensaje })
+ *
+ * Guarda un mensaje enviado desde el formulario de contacto en la tabla
+ * "mensajes_contacto" de Supabase. No requiere sesión de usuario.
+ *
+ * @param {Object} datos - Campos del formulario
+ * @param {string} datos.nombre  - Nombre completo del remitente
+ * @param {string} datos.correo  - Correo de respuesta
+ * @param {string} datos.asunto  - Asunto seleccionado en el formulario
+ * @param {string} datos.mensaje - Texto libre del mensaje
+ */
+async function enviarMensajeContacto({ nombre, correo, asunto, mensaje }) {
+    try {
+        console.log("Guardando mensaje de contacto en Supabase:", { nombre, correo, asunto });
+
+        // Insertar registro en la tabla mensajes_contacto
+        const { error } = await supabaseClient
+            .from("mensajes_contacto")
+            .insert([{ nombre, correo, asunto, mensaje }]);
+
+        console.log("Resultado insertar mensaje de contacto:", error);
+
+        if (error) {
+            // Mostrar error legible al usuario sin usar alert() nativo
+            console.error("Error al guardar mensaje:", error);
+            mostrarNotificacion(
+                "No se pudo enviar el mensaje: " + (error.message || "Error desconocido"),
+                "error"
+            );
+            return;
+        }
+
+        // Éxito: notificación visual y limpieza del formulario
+        mostrarNotificacion(
+            "¡Mensaje enviado! Te responderemos a la brevedad. 💌",
+            "success"
+        );
+        // Limpiar formulario y contador de caracteres tras envío exitoso
+        document.getElementById("contactoForm")?.reset();
+        const contador = document.getElementById("contadorCaracteres");
+        if (contador) contador.textContent = "0";
+
+    } catch (errEx) {
+        // Capturar errores de red u otros inesperados
+        console.error("Excepción inesperada al enviar mensaje de contacto:", errEx);
+        mostrarNotificacion(
+            "Error inesperado al enviar el mensaje: " + (errEx.message || errEx),
+            "error"
+        );
+    }
+}
+
+/* ==========================================================================
+   PASO 10: INICIALIZACIÓN AUTOMÁTICA POR PÁGINA
    ========================================================================== */
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -2047,7 +2106,10 @@ document.addEventListener("DOMContentLoaded", () => {
     // Catálogo Público
     if (document.getElementById("catalogoPublicoGrid")) {
         cargarCatalogoPublico();
-        document.getElementById("buscadorCatalogoPublico")?.addEventListener("input", (e) => {
+        // Escuchar el buscador del catálogo (soporta ambos IDs por compatibilidad)
+        const inputBuscador = document.getElementById("inputBusquedaCatalogo")
+            || document.getElementById("buscadorCatalogoPublico");
+        inputBuscador?.addEventListener("input", (e) => {
             filtrarCatalogoPublico(e.target.value);
         });
     }

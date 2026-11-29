@@ -4,19 +4,62 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Proveedores | Boutique Los Ing's</title>
+
+    <!-- =====================================================================
+         DEPENDENCIAS EXTERNAS
+         Tailwind CSS, Lucide Icons y Supabase JS deben cargarse antes de app.js.
+         ===================================================================== -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <link rel="stylesheet" href="style.css">
+
+    <!-- app.js cargado en el <head> para que protegerPagina() esté disponible
+         antes del renderizado del body, evitando parpadeo de contenido no autorizado -->
     <script src="app.js"></script>
     <script>
+        /*
+         * PROTECCIÓN DE PÁGINA — Restricción por rol
+         * -------------------------------------------
+         * protegerPagina() verifica sessionStorage:
+         *   - Sin sesión activa → redirige a login.html
+         *   - Rol no permitido → redirige al primer panel accesible del usuario
+         *
+         * Roles con acceso a esta página:
+         *   - admin               → CRUD completo de proveedores
+         *   - encargado_proveedores → CRUD completo de proveedores (Empleado de proveedores)
+         *
+         * Roles SIN acceso (redirigidos automáticamente):
+         *   - encargado_inventario → redirige a inventario.html
+         *   - asesor               → redirige a inventario.html
+         *
+         * Operaciones disponibles (gestionadas en app.js):
+         *   - Registrar proveedor: guardarProveedor() → .insert() en tabla "proveedores"
+         *   - Editar proveedor: prepararEdicionProveedor() rellena el form,
+         *     guardarProveedor() actualiza con .update()
+         *   - Cancelar edición: cancelarEdicionProveedor() limpia el form
+         *   - Eliminar proveedor: eliminarProveedor() → modal de confirmación + .delete()
+         *
+         * Columnas de la tabla "proveedores" en Supabase:
+         *   codigo (PK automático), empresa, encargado, telefono, direccion, correo
+         */
         protegerPagina(["admin", "encargado_proveedores"]);
     </script>
 </head>
+
+<!-- Layout flex: sidebar fijo izquierda + contenido derecha en md+ -->
 <body class="min-h-screen flex flex-col md:flex-row antialiased selection:bg-pink-500/30 selection:text-pink-200">
-    <!-- Menú Lateral Responsivo (Colapsable en móvil) -->
+
+    <!-- =====================================================================
+         SIDEBAR / MENÚ LATERAL DE NAVEGACIÓN
+         - Colapsable en móvil mediante el botón hamburger
+         - En desktop (md+): barra vertical fija a la izquierda
+         - Los enlaces visibles varían según el rol (gestionado por
+           configurarSidebarYHeader() en app.js)
+         ===================================================================== -->
     <aside class="sidebar w-full md:w-64 p-4 md:p-5 flex flex-col justify-between shrink-0 sticky top-0 z-30 md:h-screen border-b md:border-b-0 border-pink-500/20">
         <div>
+            <!-- Logo y nombre de la boutique (enlace al catálogo público) -->
             <div class="flex items-center justify-between">
                 <a href="index.html" class="flex items-center gap-2.5 group">
                     <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-pink-500/25 to-violet-500/25 border border-pink-400/35 flex items-center justify-center shadow-lg shadow-pink-500/10 group-hover:border-pink-400/60 transition">
@@ -24,40 +67,55 @@
                     </div>
                     <div>
                         <h1 class="text-sm font-bold text-pink-400 tracking-wide neon-title">Boutique Los Ing's</h1>
-                        <p class="text-[11px] text-slate-400">Moda & Alta Costura</p>
+                        <p class="text-[11px] text-slate-400">Moda &amp; Alta Costura</p>
                     </div>
                 </a>
 
+                <!-- Controles móviles: Salir y hamburger (ocultos en desktop) -->
                 <div class="flex items-center gap-2 md:hidden">
+                    <!-- Cerrar sesión — llama a cerrarSesion() en app.js -->
                     <button type="button" onclick="cerrarSesion()" class="text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/35 px-2.5 py-1.5 rounded-lg hover:bg-rose-500/25 transition flex items-center gap-1">
                         <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
                         <span>Salir</span>
                     </button>
+                    <!-- Hamburger: alterna la visibilidad del nav #mobileMenu -->
                     <button type="button" onclick="document.getElementById('mobileMenu').classList.toggle('hidden')" aria-label="Abrir menú" class="md:hidden p-2 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 hover:text-pink-400 transition">
                         <i data-lucide="menu" class="w-5 h-5"></i>
                     </button>
                 </div>
             </div>
 
+            <!-- -----------------------------------------------------------------
+                 MENÚ DE NAVEGACIÓN PRINCIPAL
+                 id="mobileMenu" — oculto en móvil por defecto, siempre visible en md+
+                 Los enlaces son rellenados/ocultados por configurarSidebarYHeader()
+                 según el rol del usuario (sessionStorage.getItem("rol")).
+                 Link activo de esta página: #linkNavProveedores con clase nav-link-active
+                 ----------------------------------------------------------------- -->
             <nav id="mobileMenu" class="hidden md:block mt-6 space-y-1.5 text-sm">
                 <p class="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Boutique</p>
+                <!-- Inicio: catálogo público sin login -->
                 <a href="index.html" id="linkNavInicio" class="flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-pink-500/10 hover:text-pink-200 transition">
                     <i data-lucide="home" class="w-4 h-4 text-pink-400"></i>
                     <span>Inicio (Público)</span>
                 </a>
+                <!-- Inventario: visible para todos los roles autenticados -->
                 <a href="inventario.html" id="linkNavInventario" class="flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-pink-500/10 hover:text-pink-200 transition">
                     <i data-lucide="shirt" class="w-4 h-4 text-pink-400"></i>
                     <span>Catálogo de Prendas</span>
                 </a>
+                <!-- Equipo y Usuarios: visible solo para admin -->
                 <a href="personal.html" id="linkNavPersonal" class="flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-pink-500/10 hover:text-pink-200 transition">
                     <i data-lucide="users" class="w-4 h-4 text-pink-400"></i>
-                    <span>Equipo & Usuarios</span>
+                    <span>Equipo &amp; Usuarios</span>
                 </a>
+                <!-- ACTIVO: esta página — Proveedores -->
                 <a href="proveedores.html" id="linkNavProveedores" class="nav-link-active flex items-center space-x-3 px-3.5 py-2.5 rounded-xl font-medium transition">
                     <i data-lucide="truck" class="w-4 h-4 text-pink-400"></i>
                     <span>Proveedores</span>
                 </a>
 
+                <!-- Botón cerrar sesión dentro del menú mobile -->
                 <div class="pt-3 md:hidden border-t border-slate-800/80 space-y-1.5">
                     <button type="button" onclick="cerrarSesion()" class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-rose-300 hover:bg-rose-500/10 transition">
                         <i data-lucide="log-out" class="w-4 h-4 text-rose-400"></i>
@@ -67,6 +125,7 @@
             </nav>
         </div>
 
+        <!-- Indicador de estado de sincronización (decorativo) — solo visible en desktop -->
         <div class="hidden md:block pt-4 border-t border-slate-800/80">
             <div class="flex items-center gap-2 text-xs text-slate-400">
                 <span class="w-2 h-2 rounded-full bg-pink-400 animate-pulse"></span>
@@ -74,10 +133,19 @@
             </div>
             <p class="text-[11px] text-slate-500 mt-1">Boutique Los Ing's • Temporada Actual</p>
         </div>
-    </aside>
+    </aside><!-- /sidebar -->
 
+    <!-- =====================================================================
+         ÁREA DE CONTENIDO PRINCIPAL DEL PANEL
+         ===================================================================== -->
     <div class="flex-1 flex flex-col min-h-screen min-w-0">
-        <!-- Encabezado con información del usuario conectado y botón Cerrar Sesión -->
+
+        <!-- -----------------------------------------------------------------
+             HEADER DEL PANEL
+             Nombre y rol del usuario llenados por configurarSidebarYHeader()
+             via #headerUsuarioNombre y #headerUsuarioRol.
+             Botón cerrar sesión — llama a cerrarSesion() en app.js.
+             ----------------------------------------------------------------- -->
         <header class="bg-slate-900/75 backdrop-blur-md border-b border-pink-500/20 px-4 md:px-6 py-3.5 flex justify-between items-center sticky top-0 z-20">
             <div>
                 <h2 class="text-sm md:text-base font-bold text-slate-100 flex items-center gap-2">
@@ -87,22 +155,32 @@
                 <p class="text-[11px] text-slate-400">Registro y administración de empresas proveedoras de la boutique</p>
             </div>
             <div class="flex items-center gap-3">
+                <!-- Nombre y rol del usuario activo (rellena app.js en DOMContentLoaded) -->
                 <div class="hidden sm:flex flex-col text-right">
                     <span id="headerUsuarioNombre" class="text-xs font-semibold text-slate-200">Usuario</span>
                     <span id="headerUsuarioRol" class="text-[10px] text-pink-400 font-medium">Rol</span>
                 </div>
+                <!-- Avatar del usuario -->
                 <div class="w-8 h-8 rounded-xl bg-pink-500/20 border border-pink-400/40 flex items-center justify-center text-pink-300">
                     <i data-lucide="user" class="w-4 h-4"></i>
                 </div>
+                <!-- Cerrar sesión: limpia sessionStorage y redirige a login.html -->
                 <button type="button" onclick="cerrarSesion()" title="Cerrar sesión" class="inline-flex items-center gap-1.5 text-xs font-medium bg-rose-500/10 text-rose-300 border border-rose-500/30 px-3 py-2 rounded-xl hover:bg-rose-500/20 hover:border-rose-400/50 transition">
                     <i data-lucide="log-out" class="w-4 h-4"></i>
                     <span class="hidden md:inline">Cerrar Sesión</span>
                 </button>
             </div>
-        </header>
+        </header><!-- /header del panel -->
 
         <main class="flex-1 p-4 md:p-6 space-y-6">
+
+            <!-- -------------------------------------------------------------
+                 TARJETAS INFORMATIVAS / KPIs DE PROVEEDORES
+                 Decorativas: indican el módulo activo y el sistema de código automático.
+                 (El conteo dinámico de proveedores podría agregarse en cargarProveedores)
+                 ------------------------------------------------------------- -->
             <section class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <!-- Tarjeta 1: identificación del módulo actual -->
                 <div class="stat-card-magenta p-4 rounded-2xl flex items-center justify-between">
                     <div>
                         <p class="text-xs font-medium text-pink-300 uppercase tracking-wider">Módulo</p>
@@ -113,6 +191,7 @@
                         <i data-lucide="truck" class="w-6 h-6"></i>
                     </div>
                 </div>
+                <!-- Tarjeta 2: informa que el código (PK) es asignado automáticamente por Supabase -->
                 <div class="stat-card-violet p-4 rounded-2xl flex items-center justify-between">
                     <div>
                         <p class="text-xs font-medium text-violet-300 uppercase tracking-wider">Identificador</p>
@@ -123,12 +202,40 @@
                         <i data-lucide="hash" class="w-6 h-6"></i>
                     </div>
                 </div>
-            </section>
+            </section><!-- /tarjetas KPIs -->
 
+            <!-- =============================================================
+                 GRID PRINCIPAL: FORMULARIO + TABLA DE PROVEEDORES
+                 Layout: 1 columna formulario | 2 columnas tabla (en xl+)
+                 ============================================================= -->
             <section class="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
+
+                <!-- ===========================================================
+                     COLUMNA 1: FORMULARIO DE GESTIÓN DE PROVEEDORES
+                     id="proveedoresForm"
+                     -----------------------------------------------------------
+                     Función controladora: guardarProveedor() en app.js
+                       - Modo agregar: .insert() en tabla "proveedores"
+                       - Modo editar: .update() con .eq(columnaClaveProveedor, id)
+                     La variable columnaClaveProveedor se detecta automáticamente
+                     al cargar (puede ser "codigo", "id_proveedor" o "id").
+
+                     Campos del formulario → columnas de la tabla "proveedores":
+                       empresa  (obligatorio), encargado (obligatorio),
+                       telefono, direccion, correo
+
+                     Flujo de edición:
+                       1. Usuario hace clic en "Editar" en la tabla
+                       2. prepararEdicionProveedor(prov) rellena el formulario
+                       3. El título cambia a "Editar proveedor" (#tituloProveedor)
+                       4. El botón #btnCancelarProveedor se hace visible
+                       5. Al guardar → .update() y regreso al modo agregar
+                     =========================================================== -->
                 <div class="neon-card p-5 md:p-6 rounded-2xl xl:col-span-1">
                     <div class="mb-5 pb-3 border-b border-slate-800/80 flex items-center justify-between">
                         <div>
+                            <!-- El título alterna entre "Registrar proveedor" y "Editar proveedor"
+                                 controlado por prepararEdicionProveedor() y cancelarEdicionProveedor() -->
                             <h3 class="text-base font-bold text-pink-400 neon-title" id="tituloProveedor">Registrar proveedor</h3>
                             <p class="text-xs text-slate-400 mt-1">Complete los datos de la empresa</p>
                         </div>
@@ -136,65 +243,104 @@
                             <i data-lucide="truck" class="w-4 h-4"></i>
                         </div>
                     </div>
+
+                    <!-- FORMULARIO — id="proveedoresForm"
+                         El evento submit es capturado por guardarProveedor() en app.js
+                         (listener agregado en DOMContentLoaded). -->
                     <form id="proveedoresForm" class="space-y-4">
+
+                        <!-- Campo: nombre comercial de la empresa proveedora (requerido) -->
                         <div>
                             <label for="empresa" class="block text-xs font-semibold uppercase tracking-wider text-pink-200/80 mb-1.5">Empresa *</label>
                             <input id="empresa" name="empresa" type="text" maxlength="150" required placeholder="Nombre de la empresa" class="w-full p-2.5 rounded-xl neon-input text-sm">
                         </div>
+
+                        <!-- Campo: nombre del representante o encargado comercial (requerido) -->
                         <div>
                             <label for="encargado" class="block text-xs font-semibold uppercase tracking-wider text-pink-200/80 mb-1.5">Representante o encargado *</label>
                             <input id="encargado" name="encargado" type="text" maxlength="150" required placeholder="Nombre del encargado" class="w-full p-2.5 rounded-xl neon-input text-sm">
                         </div>
+
+                        <!-- Campo: número de teléfono de contacto (opcional) -->
                         <div>
                             <label for="telefono_prov" class="block text-xs font-semibold uppercase tracking-wider text-pink-200/80 mb-1.5">Teléfono</label>
                             <input id="telefono_prov" name="telefono" type="tel" maxlength="30" placeholder="Número de contacto" class="w-full p-2.5 rounded-xl neon-input text-sm">
                         </div>
+
+                        <!-- Campo: dirección física de la empresa (opcional) -->
                         <div>
                             <label for="direccion_prov" class="block text-xs font-semibold uppercase tracking-wider text-pink-200/80 mb-1.5">Dirección de la empresa</label>
                             <textarea id="direccion_prov" name="direccion" rows="2" placeholder="Dirección completa" class="w-full p-2.5 rounded-xl neon-input text-sm"></textarea>
                         </div>
+
+                        <!-- Campo: correo electrónico de la empresa (opcional) -->
                         <div>
                             <label for="correo" class="block text-xs font-semibold uppercase tracking-wider text-pink-200/80 mb-1.5">Correo electrónico</label>
                             <input id="correo" name="correo" type="email" maxlength="150" placeholder="correo@empresa.com" class="w-full p-2.5 rounded-xl neon-input text-sm">
                         </div>
+
+                        <!-- Botones de acción -->
                         <div class="flex flex-col sm:flex-row gap-2 pt-2">
+                            <!-- Registrar/Actualizar: dispara guardarProveedor() -->
                             <button id="btnGuardarProveedor" type="submit" class="neon-btn flex-1 px-4 py-2.5 rounded-xl text-white text-sm font-semibold flex items-center justify-center gap-2">
                                 <i data-lucide="check" class="w-4 h-4"></i>
                                 <span>Registrar proveedor</span>
                             </button>
+                            <!-- Cancelar edición: oculto por defecto, visible al editar un proveedor
+                                 Llama a cancelarEdicionProveedor() que limpia el form y lo oculta -->
                             <button id="btnCancelarProveedor" type="button" class="hidden px-4 py-2.5 rounded-xl border border-slate-600 text-slate-300 hover:bg-slate-800 text-sm flex items-center justify-center gap-2">
                                 <i data-lucide="x" class="w-4 h-4"></i>
                                 <span>Cancelar</span>
                             </button>
                         </div>
                         <p class="text-[11px] text-slate-500">* Campos obligatorios. El código se asigna automáticamente.</p>
-                    </form>
-                </div>
+                    </form><!-- /proveedoresForm -->
+                </div><!-- /columna formulario -->
 
+                <!-- ===========================================================
+                     COLUMNA 2 y 3: TABLA DE PROVEEDORES REGISTRADOS
+                     -----------------------------------------------------------
+                     Función controladora: cargarProveedores() en app.js
+                       - Consulta tabla "proveedores": SELECT * (sin .order() fijo,
+                         ya que la PK puede llamarse "codigo", "id_proveedor" o "id")
+                       - Detecta automáticamente el nombre de la clave primaria
+                       - Ordena en el navegador del más reciente al más antiguo
+                       - Rellena #proveedoresTableBody con filas dinámicas
+                     Botones por fila:
+                       - Editar: llama prepararEdicionProveedor(prov) → rellena el form
+                       - Eliminar: llama eliminarProveedor(id) → modal de confirmación
+                                   luego .delete() en Supabase
+                     Scroll horizontal activado para pantallas pequeñas.
+                     =========================================================== -->
                 <div class="neon-card p-4 md:p-6 rounded-2xl xl:col-span-2 min-w-0">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
                         <div>
                             <h3 class="text-base font-bold text-pink-400 neon-title">Proveedores registrados</h3>
                             <p class="text-xs text-slate-400 mt-1">Información almacenada en Supabase</p>
                         </div>
+                        <!-- Actualización manual de la lista de proveedores -->
                         <button type="button" onclick="cargarProveedores()" class="px-3 py-2 rounded-lg border border-pink-500/35 text-pink-300 text-xs hover:bg-pink-500/10 flex items-center gap-1.5 transition">
                             <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
                             <span>Actualizar lista</span>
                         </button>
                     </div>
+
+                    <!-- Tabla con scroll horizontal y tbody llenado dinámicamente -->
                     <div class="overflow-x-auto rounded-xl border border-slate-800/80">
                         <table class="w-full min-w-[850px] text-left">
                             <thead class="bg-slate-900/95">
                                 <tr class="border-b border-slate-800 text-pink-200/80 text-xs uppercase tracking-wider">
-                                    <th class="py-3 px-3">Código</th>
-                                    <th class="py-3 px-3">Empresa</th>
-                                    <th class="py-3 px-3">Encargado</th>
-                                    <th class="py-3 px-3">Teléfono</th>
-                                    <th class="py-3 px-3">Dirección</th>
-                                    <th class="py-3 px-3">Correo</th>
-                                    <th class="py-3 px-3 text-center">Acciones</th>
+                                    <th class="py-3 px-3">Código</th>      <!-- columnaClaveProveedor (auto) -->
+                                    <th class="py-3 px-3">Empresa</th>     <!-- prov.empresa -->
+                                    <th class="py-3 px-3">Encargado</th>   <!-- prov.encargado -->
+                                    <th class="py-3 px-3">Teléfono</th>    <!-- prov.telefono -->
+                                    <th class="py-3 px-3">Dirección</th>   <!-- prov.direccion -->
+                                    <th class="py-3 px-3">Correo</th>      <!-- prov.correo -->
+                                    <th class="py-3 px-3 text-center">Acciones</th> <!-- Editar / Eliminar -->
                                 </tr>
                             </thead>
+                            <!-- Estado inicial: spinner de carga
+                                 Reemplazado por cargarProveedores() al terminar la consulta -->
                             <tbody id="proveedoresTableBody" class="divide-y divide-slate-800/60 text-sm">
                                 <tr>
                                     <td colspan="7" class="py-8 text-center text-slate-400">
@@ -207,13 +353,22 @@
                             </tbody>
                         </table>
                     </div>
+                    <!-- Aviso de scroll horizontal para pantallas pequeñas -->
                     <p class="text-[11px] text-slate-500 mt-3">En pantallas pequeñas, deslizá la tabla horizontalmente para ver todas las columnas.</p>
-                </div>
-            </section>
-        </main>
-    </div>
+                </div><!-- /columna tabla -->
 
+            </section><!-- /grid principal -->
+        </main>
+    </div><!-- /área de contenido principal -->
+
+    <!-- =====================================================================
+         SCRIPTS FINALES
+         La inicialización de cargarProveedores(), guardarProveedor() y los
+         demás listeners se realiza en el DOMContentLoaded de app.js
+         (ya cargado en el <head>).
+         ===================================================================== -->
     <script>
+        // Renderizar íconos Lucide con trazo uniforme de 1.75px
         lucide.createIcons({ attrs: { 'stroke-width': 1.75 } });
     </script>
 </body>

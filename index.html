@@ -3,18 +3,27 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Boutique Los Ing's | Colección de Moda & Estilo</title>
+    <title>Boutique Los Ing's | Colección de Moda &amp; Estilo</title>
+    <!-- Tailwind CSS para utilidades de diseño responsivo -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons: iconos de línea minimalistas (sin emojis) -->
     <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Supabase JS para cargar el catálogo en tiempo real -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Hoja de estilos global del sitio (neon dark theme) -->
     <link rel="stylesheet" href="style.css">
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-pink-500/30 selection:text-pink-200">
 
-    <!-- Barra de Navegación Pública -->
+    <!-- =====================================================================
+         BARRA DE NAVEGACIÓN PÚBLICA
+         Incluye: logo · Catálogo (activo) · Contacto · Acceso Personal
+         Es sticky para permanecer visible al hacer scroll
+         ===================================================================== -->
     <header class="bg-slate-900/80 backdrop-blur-md border-b border-pink-500/20 sticky top-0 z-40">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-            <!-- Marca / Logo -->
+
+            <!-- Marca / Logo — lleva al inicio del catálogo público -->
             <a href="index.html" class="flex items-center gap-3 group">
                 <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-pink-500/25 to-violet-500/25 border border-pink-400/35 flex items-center justify-center text-pink-400 group-hover:border-pink-400/60 shadow-lg shadow-pink-500/10 transition">
                     <i data-lucide="sparkles" class="w-5 h-5"></i>
@@ -23,92 +32,246 @@
                     <h1 class="text-base font-bold text-pink-400 tracking-wide neon-title leading-tight">
                         Boutique Los Ing's
                     </h1>
-                    <p class="text-[11px] text-slate-400 hidden sm:block">Moda & Alta Costura</p>
+                    <p class="text-[11px] text-slate-400 hidden sm:block">Moda &amp; Alta Costura</p>
                 </div>
             </a>
 
-            <!-- Botón Acceso Personal (solo para asesores/admin hacia login.html) -->
-            <a href="login.html" class="px-4 py-2 rounded-xl text-xs font-semibold bg-pink-500/15 text-pink-300 border border-pink-500/35 hover:bg-pink-500/25 hover:border-pink-400/60 transition flex items-center gap-2 shrink-0 shadow-lg shadow-pink-500/10">
+            <!-- Navegación central: enlaces públicos (visible desde sm en adelante) -->
+            <nav class="hidden sm:flex items-center gap-1">
+                <!-- Catálogo: estado activo porque esta es la página principal -->
+                <a href="index.html"
+                   class="flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium nav-link-active">
+                    <i data-lucide="shirt" class="w-4 h-4"></i>
+                    <span>Catálogo</span>
+                </a>
+                <!-- Contacto: lleva a contacto.html -->
+                <a href="contacto.html"
+                   class="flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium text-slate-300 hover:text-pink-300 hover:bg-pink-500/10 transition">
+                    <i data-lucide="mail" class="w-4 h-4"></i>
+                    <span>Contacto</span>
+                </a>
+            </nav>
+
+            <!-- Botón de acceso al panel administrativo (asesores, encargados, admin) -->
+            <a href="login.html"
+               class="px-4 py-2 rounded-xl text-xs font-semibold bg-pink-500/15 text-pink-300 border border-pink-500/35 hover:bg-pink-500/25 hover:border-pink-400/60 transition flex items-center gap-2 shrink-0 shadow-lg shadow-pink-500/10">
                 <i data-lucide="log-in" class="w-4 h-4"></i>
                 <span>Acceso Personal</span>
             </a>
         </div>
     </header>
 
-    <!-- Contenido Principal para Clientes -->
-    <main class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 w-full space-y-10">
+    <!-- =====================================================================
+         CONTENIDO PRINCIPAL DE LA PÁGINA
+         ===================================================================== -->
+    <main class="flex-1 w-full">
 
-        <!-- Hero Section -->
-        <section class="text-center max-w-3xl mx-auto space-y-4">
-            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-pink-500/15 border border-pink-400/30 text-pink-300 text-xs font-medium">
-                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-pink-400"></i>
-                <span>Colección Exclusiva de Temporada</span>
+        <!-- =================================================================
+             HERO / BANNER PRINCIPAL
+             Imagen representativa de la boutique con gradiente neon superpuesto.
+             Incluye: título, tagline, dos botones de acción (Catálogo · Contacto).
+             Usa un gradiente SVG como banner si no hay imagen real disponible.
+             ================================================================= -->
+        <section class="relative w-full overflow-hidden">
+
+            <!-- Imagen de fondo del hero — capa visual principal -->
+            <!-- Se usa un gradiente neon como imagen representativa de la boutique.
+                 Para reemplazar con una foto real, cambia el background-image del div. -->
+            <div class="absolute inset-0 z-0"
+                 style="background: linear-gradient(135deg,
+                     rgba(11,15,26,0.97) 0%,
+                     rgba(88,28,135,0.55) 35%,
+                     rgba(131,24,67,0.50) 65%,
+                     rgba(11,15,26,0.97) 100%);
+                 ">
+                <!-- Círculos decorativos de luz neon que simulan el ambiente de boutique -->
+                <div class="absolute top-0 left-1/4 w-96 h-96 rounded-full blur-3xl opacity-30"
+                     style="background: radial-gradient(circle, #ec4899 0%, transparent 70%);"></div>
+                <div class="absolute bottom-0 right-1/4 w-80 h-80 rounded-full blur-3xl opacity-25"
+                     style="background: radial-gradient(circle, #8b5cf6 0%, transparent 70%);"></div>
+                <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 rounded-full blur-3xl opacity-20"
+                     style="background: radial-gradient(circle, #d946ef 0%, transparent 70%);"></div>
             </div>
 
-            <h2 class="text-3xl sm:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-pink-300 via-fuchsia-400 to-violet-400 neon-title leading-tight">
-                Boutique Los Ing's
-            </h2>
+            <!-- Patrón de puntos decorativo sobre el gradiente -->
+            <div class="absolute inset-0 z-0 opacity-20"
+                 style="background-image: radial-gradient(circle, rgba(236,72,153,0.4) 1px, transparent 1px);
+                        background-size: 32px 32px;"></div>
 
-            <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
-                Explora nuestro catálogo en vivo. Encuentra vestidos, blusas, calzado y accesorios de alta calidad con disponibilidad actualizada en tiempo real.
-            </p>
+            <!-- Contenido del Hero: centrado, sobre los fondos decorativos -->
+            <div class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 text-center">
 
-            <!-- Buscador por nombre -->
-            <div class="pt-2 max-w-xl mx-auto w-full">
+                <!-- Etiqueta decorativa de temporada -->
+                <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-pink-500/20 border border-pink-400/40 text-pink-300 text-xs font-semibold mb-6 shadow-lg shadow-pink-500/15">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-pink-400"></i>
+                    <span>Colección Exclusiva · Temporada 2026</span>
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-violet-400"></i>
+                </div>
+
+                <!-- Nombre de la boutique: título principal del hero -->
+                <h2 class="text-4xl sm:text-6xl lg:text-7xl font-black text-transparent bg-clip-text
+                            bg-gradient-to-r from-pink-300 via-fuchsia-300 to-violet-300
+                            neon-title leading-none tracking-tight mb-5">
+                    Boutique Los Ing's
+                </h2>
+
+                <!-- Eslogan / descripción breve -->
+                <p class="text-slate-300 text-base sm:text-lg leading-relaxed max-w-2xl mx-auto mb-3">
+                    Moda, elegancia y estilo en un solo lugar.
+                </p>
+                <p class="text-slate-400 text-sm leading-relaxed max-w-xl mx-auto mb-10">
+                    Descubre vestidos, blusas, calzado y accesorios de alta calidad
+                    con disponibilidad actualizada en tiempo real, directamente desde nuestra boutique.
+                </p>
+
+                <!-- Botones de acción principales -->
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+
+                    <!-- Botón primario: ir al catálogo de prendas (scroll suave a la sección) -->
+                    <a href="#catalogo"
+                       class="neon-btn px-7 py-3.5 rounded-2xl text-sm font-bold text-white flex items-center gap-2.5 shadow-xl">
+                        <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+                        Ver Catálogo
+                    </a>
+
+                    <!-- Botón secundario: ir a la página de contacto -->
+                    <a href="contacto.html"
+                       class="px-7 py-3.5 rounded-2xl text-sm font-bold bg-slate-800/80 text-slate-200
+                              border border-violet-500/40 hover:border-violet-400/70 hover:bg-violet-500/10
+                              hover:text-violet-200 transition flex items-center gap-2.5">
+                        <i data-lucide="mail" class="w-4 h-4 text-violet-400"></i>
+                        Contáctanos
+                    </a>
+                </div>
+
+                <!-- Indicadores de confianza / características de la boutique -->
+                <div class="flex flex-wrap items-center justify-center gap-6 mt-12 text-xs text-slate-400">
+                    <div class="flex items-center gap-1.5">
+                        <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i>
+                        <span>Calidad garantizada</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <i data-lucide="truck" class="w-4 h-4 text-cyan-400"></i>
+                        <span>Envíos a toda Honduras</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <i data-lucide="refresh-cw" class="w-4 h-4 text-violet-400"></i>
+                        <span>Stock en tiempo real</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <i data-lucide="heart" class="w-4 h-4 text-pink-400"></i>
+                        <span>Asesoría personalizada</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Divisor ondulado en la parte inferior del hero para transición suave -->
+            <div class="absolute bottom-0 left-0 right-0 h-16 z-10"
+                 style="background: linear-gradient(to bottom, transparent, #0b0f1a);"></div>
+        </section>
+
+        <!-- =================================================================
+             CONTENEDOR DEL CATÁLOGO Y BUSCADOR
+             Separado del hero con id="catalogo" para el anchor del botón "Ver Catálogo"
+             ================================================================= -->
+        <div id="catalogo" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
+
+            <!-- ---------------------------------------------------------------
+                 BUSCADOR POR NOMBRE DE PRENDA
+                 Vinculado a filtrarCatalogoPublico() en app.js via inputBusquedaCatalogo
+                 --------------------------------------------------------------- -->
+            <section class="max-w-2xl mx-auto">
                 <div class="relative">
+                    <!-- Ícono de lupa dentro del campo -->
                     <i data-lucide="search" class="w-5 h-5 text-pink-400/70 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                    <input 
-                        type="text" 
-                        id="inputBusquedaCatalogo" 
-                        placeholder="Buscar prendas por nombre (ej. vestido, blusa, jeans...)" 
+                    <input
+                        type="text"
+                        id="inputBusquedaCatalogo"
+                        placeholder="Buscar prendas por nombre (ej. vestido, blusa, jeans...)"
                         class="w-full pl-12 pr-4 py-3 rounded-2xl neon-input text-sm shadow-xl"
                         autocomplete="off"
                     >
                 </div>
-            </div>
-        </section>
+                <!-- Texto de apoyo bajo el buscador -->
+                <p class="text-center text-xs text-slate-500 mt-2">
+                    Filtra en tiempo real entre todas las prendas disponibles
+                </p>
+            </section>
 
-        <!-- Sección de Prendas / Catálogo Visual -->
-        <section class="space-y-6">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800/80">
-                <div>
-                    <h3 class="text-lg font-bold text-pink-400 neon-title flex items-center gap-2">
-                        <i data-lucide="shirt" class="w-5 h-5"></i>
-                        <span>Prendas en Exhibición</span>
-                    </h3>
-                    <p class="text-xs text-slate-400 mt-0.5">Catálogo público sincronizado con la boutique</p>
+            <!-- ---------------------------------------------------------------
+                 SECCIÓN DE PRENDAS: CATÁLOGO VISUAL
+                 El grid es llenado dinámicamente por cargarCatalogoPublico() en app.js.
+                 El buscador #inputBusquedaCatalogo filtra con filtrarCatalogoPublico().
+                 --------------------------------------------------------------- -->
+            <section class="space-y-6">
+                <!-- Encabezado de la sección de prendas -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800/80">
+                    <div>
+                        <h3 class="text-lg font-bold text-pink-400 neon-title flex items-center gap-2">
+                            <i data-lucide="shirt" class="w-5 h-5"></i>
+                            <span>Prendas en Exhibición</span>
+                        </h3>
+                        <p class="text-xs text-slate-400 mt-0.5">Catálogo público sincronizado con la boutique</p>
+                    </div>
+                    <!-- Enlace de acceso rápido a contacto desde la sección del catálogo -->
+                    <a href="contacto.html"
+                       class="inline-flex items-center gap-1.5 text-xs text-violet-300 hover:text-violet-200 transition">
+                        <i data-lucide="phone-call" class="w-3.5 h-3.5"></i>
+                        ¿Tienes una consulta?
+                    </a>
                 </div>
-            </div>
 
-            <!-- Grid Responsivo de Tarjetas de Ropa -->
-            <div id="catalogoPublicoGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                <!-- Grid responsivo de tarjetas de prendas -->
                 <!-- Se llena dinámicamente con cargarCatalogoPublico() desde app.js -->
-                <div class="col-span-full py-16 text-center text-slate-400">
-                    <div class="inline-flex items-center gap-2.5 px-4 py-2 rounded-xl bg-slate-800/60 border border-pink-500/25 text-pink-300 text-xs font-medium">
-                        <i data-lucide="loader-2" class="w-4 h-4 animate-spin text-pink-400"></i>
-                        <span>Cargando colección de prendas...</span>
+                <div id="catalogoPublicoGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                    <!-- Estado de carga inicial (spinner) mientras se consulta Supabase -->
+                    <div class="col-span-full py-16 text-center text-slate-400">
+                        <div class="inline-flex items-center gap-2.5 px-4 py-2 rounded-xl bg-slate-800/60 border border-pink-500/25 text-pink-300 text-xs font-medium">
+                            <i data-lucide="loader-2" class="w-4 h-4 animate-spin text-pink-400"></i>
+                            <span>Cargando colección de prendas...</span>
+                        </div>
                     </div>
                 </div>
-            </div>
-        </section>
+            </section>
+
+        </div><!-- /catalogo -->
 
     </main>
 
-    <!-- Footer Público -->
+    <!-- =====================================================================
+         FOOTER PÚBLICO
+         Incluye: marca · enlace a Contacto · derechos
+         ===================================================================== -->
     <footer class="border-t border-slate-800/80 bg-slate-950/60 mt-auto py-8">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+            <!-- Marca y categoría -->
             <div class="flex items-center gap-2 text-slate-400">
                 <i data-lucide="sparkles" class="w-4 h-4 text-pink-400"></i>
                 <span class="font-medium text-slate-300">Boutique Los Ing's</span>
-                <span>• Moda & Alta Costura</span>
+                <span>• Moda &amp; Alta Costura</span>
             </div>
-            <p>Todos los derechos reservados. Precios expresados en Lempiras (L).</p>
+            <!-- Links del footer y nota de precios -->
+            <div class="flex items-center gap-4 flex-wrap justify-center">
+                <a href="contacto.html" class="hover:text-pink-300 transition flex items-center gap-1">
+                    <i data-lucide="mail" class="w-3 h-3"></i>
+                    Contacto
+                </a>
+                <span>•</span>
+                <span>Precios expresados en Lempiras (L).</span>
+                <span>•</span>
+                <span>Todos los derechos reservados.</span>
+            </div>
         </div>
     </footer>
 
-    <!-- Scripts -->
+    <!-- =====================================================================
+         SCRIPTS
+         Orden: Supabase CDN → app.js (usa supabaseClient) → Lucide render
+         app.js inicializa cargarCatalogoPublico() y filtrarCatalogoPublico() vía DOMContentLoaded
+         ===================================================================== -->
     <script src="app.js"></script>
     <script>
+        // Renderizar todos los íconos Lucide de la página con stroke-width uniforme
         lucide.createIcons({ attrs: { 'stroke-width': 1.75 } });
     </script>
 </body>

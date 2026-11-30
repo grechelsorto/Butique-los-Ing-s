@@ -11,6 +11,19 @@
 const SUPABASE_URL = "https://nlcegrldtsnafytvvaqi.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_isjSuro7NLTxsilu6-VL2Q_aHn6GqvY";
 
+/* ==========================================================================
+   CONFIGURACIÓN DE EMAILJS
+   EmailJS permite enviar correos directamente desde el navegador sin
+   un servidor propio. Se inicializa con la clave pública del proyecto.
+   - EMAILJS_PUBLIC_KEY  : identifica la cuenta en EmailJS.
+   - EMAILJS_SERVICE_ID  : servicio de correo configurado (p. ej. Gmail).
+   - EMAILJS_TEMPLATE_ID : plantilla que define el cuerpo del email.
+     Variables de la plantilla: {{nombre}}, {{correo}}, {{asunto}}, {{mensaje}}
+   ========================================================================== */
+const EMAILJS_PUBLIC_KEY   = "f9cBACrNVl7QyMxuA";
+const EMAILJS_SERVICE_ID   = "service_i1pf5z5";
+const EMAILJS_TEMPLATE_ID  = "template_54g38i8";
+
 const supabaseClient = supabase.createClient(
     SUPABASE_URL,
     SUPABASE_ANON_KEY
@@ -2002,61 +2015,109 @@ function filtrarCatalogoPublico(termino) {
 
 /* ==========================================================================
    PASO 9: FORMULARIO DE CONTACTO PÚBLICO (contacto.html)
-   Tabla Supabase: mensajes_contacto
-   Columnas: id (bigserial PK), nombre, correo, asunto, mensaje, fecha_envio (timestamptz default now())
+   ============================================================================
+   Flujo de envío — dos operaciones independientes en paralelo:
+
+   1. Supabase INSERT → tabla "mensajes_contacto"
+      Persiste el mensaje en la BD para que el equipo lo consulte desde el
+      panel de Supabase. Columnas: nombre, correo, asunto, mensaje.
+      La columna fecha_envio se llena automáticamente (default now()).
+
+   2. EmailJS → envia el correo al destinatario configurado en la plantilla
+      Se inicializa con EMAILJS_PUBLIC_KEY al arrancar la función.
+      Llama emailjs.send(serviceId, templateId, templateParams) con las
+      variables {{nombre}}, {{correo}}, {{asunto}}, {{mensaje}}.
+
+   Política de errores:
+   - Si AMBOS fallan → toast de error describiendo qué falló.
+   - Si UNO falla    → toast de advertencia (éxito parcial) + console.error.
+   - Si AMBOS ok     → toast de éxito, limpia formulario y contador.
+   En ningún caso se usa alert().
    ========================================================================== */
 
 /**
  * enviarMensajeContacto({ nombre, correo, asunto, mensaje })
+ * Guarda el mensaje en Supabase Y lo envía por correo con EmailJS.
+ * El formulario se limpia solo si al menos una operación tuvo éxito.
  *
- * Guarda un mensaje enviado desde el formulario de contacto en la tabla
- * "mensajes_contacto" de Supabase. No requiere sesión de usuario.
- *
- * @param {Object} datos - Campos del formulario
- * @param {string} datos.nombre  - Nombre completo del remitente
- * @param {string} datos.correo  - Correo de respuesta
- * @param {string} datos.asunto  - Asunto seleccionado en el formulario
- * @param {string} datos.mensaje - Texto libre del mensaje
+ * @param {Object} datos
+ * @param {string} datos.nombre   - Nombre completo del remitente
+ * @param {string} datos.correo   - Correo de respuesta
+ * @param {string} datos.asunto   - Asunto seleccionado en el formulario
+ * @param {string} datos.mensaje  - Texto libre del mensaje
  */
 async function enviarMensajeContacto({ nombre, correo, asunto, mensaje }) {
-    try {
-        console.log("Guardando mensaje de contacto en Supabase:", { nombre, correo, asunto });
+    // ── 1. Inicializar EmailJS con la clave pública ──────────────────────────
+    // Se llama cada vez para garantizar que el SDK esté listo aunque la función
+    // se invoque antes de que el DOMContentLoaded haya terminado.
+    if (window.emailjs) {
+        emailjs.init(EMAILJS_PUBLIC_KEY);
+    }
 
-        // Insertar registro en la tabla mensajes_contacto
-        const { error } = await supabaseClient
+    // ── 2. Ejecutar Supabase y EmailJS en paralelo ───────────────────────────
+    // Promise.allSettled garantiza que ambas operaciones se intentan siempre,
+    // independientemente de si la otra falla.
+    const [resultadoSupabase, resultadoEmail] = await Promise.allSettled([
+
+        // 2a. Supabase INSERT → tabla "mensajes_contacto"
+        supabaseClient
             .from("mensajes_contacto")
-            .insert([{ nombre, correo, asunto, mensaje }]);
+            .insert([{ nombre, correo, asunto, mensaje }])
+            .then(({ error }) => {
+                if (error) throw new Error("Supabase: " + error.message);
+            }),
 
-        console.log("Resultado insertar mensaje de contacto:", error);
+        // 2b. EmailJS → envío de correo usando la plantilla configurada
+        // templateParams debe coincidir con las variables {{...}} de la plantilla
+        window.emailjs
+            ? emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+                nombre,
+                correo,
+                asunto,
+                mensaje
+            })
+            : Promise.reject(new Error("EmailJS no está cargado en la página"))
+    ]);
 
-        if (error) {
-            // Mostrar error legible al usuario sin usar alert() nativo
-            console.error("Error al guardar mensaje:", error);
-            mostrarNotificacion(
-                "No se pudo enviar el mensaje: " + (error.message || "Error desconocido"),
-                "error"
-            );
-            return;
-        }
+    // ── 3. Evaluar resultados y mostrar el toast correspondiente ─────────────
+    const okSupabase = resultadoSupabase.status === "fulfilled";
+    const okEmail    = resultadoEmail.status    === "fulfilled";
 
-        // Éxito: notificación visual y limpieza del formulario
+    if (!okSupabase) {
+        console.error("Error al guardar en Supabase:", resultadoSupabase.reason);
+    }
+    if (!okEmail) {
+        console.error("Error al enviar correo con EmailJS:", resultadoEmail.reason);
+    }
+
+    if (okSupabase && okEmail) {
+        // Ambos exitosos
+        mostrarNotificacion("¡Mensaje enviado! Te responderemos a la brevedad. 💌", "success");
+    } else if (okSupabase && !okEmail) {
+        // Guardado en BD pero el correo falló
         mostrarNotificacion(
-            "¡Mensaje enviado! Te responderemos a la brevedad. 💌",
+            "Mensaje recibido ✓, pero no se pudo enviar el correo de confirmación.",
             "success"
         );
-        // Limpiar formulario y contador de caracteres tras envío exitoso
-        document.getElementById("contactoForm")?.reset();
-        const contador = document.getElementById("contadorCaracteres");
-        if (contador) contador.textContent = "0";
-
-    } catch (errEx) {
-        // Capturar errores de red u otros inesperados
-        console.error("Excepción inesperada al enviar mensaje de contacto:", errEx);
+    } else if (!okSupabase && okEmail) {
+        // Correo enviado pero no quedó registrado en BD
         mostrarNotificacion(
-            "Error inesperado al enviar el mensaje: " + (errEx.message || errEx),
+            "Correo enviado ✓, pero no se pudo guardar el registro. Contáctanos directamente.",
+            "success"
+        );
+    } else {
+        // Ambos fallaron
+        mostrarNotificacion(
+            "No se pudo enviar el mensaje. Inténtalo de nuevo o contáctanos por teléfono.",
             "error"
         );
+        return; // No limpiar el formulario; el usuario puede reintentar
     }
+
+    // ── 4. Limpiar formulario y contador de caracteres ───────────────────────
+    document.getElementById("contactoForm")?.reset();
+    const contador = document.getElementById("contadorCaracteres");
+    if (contador) contador.textContent = "0";
 }
 
 /* ==========================================================================

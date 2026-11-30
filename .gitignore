@@ -1,1 +1,30 @@
-/node_modules/@ecies/ciphers/dist/aes
+# ── Dependencias ──────────────────────────────────────────────────────────────
+node_modules/
+
+# ── Variables de entorno y secretos ───────────────────────────────────────────
+# NUNCA incluir la Service Role Key de Supabase ni ninguna clave privada.
+# La ANON_KEY (clave pública) en app.js es intencional y segura.
+.env
+.env.local
+.env.production
+*.env
+
+# ── Editor / IDE ───────────────────────────────────────────────────────────────
+.vscode/settings.json
+.idea/
+*.suo
+*.user
+
+# ── Sistema operativo ─────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── Logs y temporales ─────────────────────────────────────────────────────────
+*.log
+npm-debug.log*
+*.tmp
+*.bak
+
+# ── Supabase CLI (si se usa localmente) ───────────────────────────────────────
+supabase/.temp/

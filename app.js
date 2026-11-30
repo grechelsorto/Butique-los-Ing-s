@@ -1920,6 +1920,28 @@ function renderizarCatalogoPublico(lista = []) {
                    <i data-lucide="shirt" class="w-12 h-12 text-pink-400/60"></i>
                </div>`;
 
+        // Badge de disponibilidad: Agotado / Pocas unidades (≤5) / N disponibles
+        const cantidad = Number(prenda.cantidad) || 0;
+        const pocasUnidades = disponible && cantidad <= 5;
+
+        const badgeClase = !disponible
+            ? "bg-rose-500/15 text-rose-300 border border-rose-500/30"
+            : pocasUnidades
+                ? "bg-amber-500/15 text-amber-300 border border-amber-500/30"
+                : "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
+
+        const badgeIcono = !disponible
+            ? `<i data-lucide="x-circle" class="w-3 h-3"></i>`
+            : pocasUnidades
+                ? `<i data-lucide="alert-triangle" class="w-3 h-3"></i>`
+                : `<i data-lucide="check-circle-2" class="w-3 h-3"></i>`;
+
+        const badgeTexto = !disponible
+            ? "Agotado"
+            : pocasUnidades
+                ? `¡Solo ${cantidad} ${cantidad === 1 ? "unidad" : "unidades"}!`
+                : `${cantidad} disponibles`;
+
         card.innerHTML = `
             <div>
                 ${mediaHtml}
@@ -1933,12 +1955,9 @@ function renderizarCatalogoPublico(lista = []) {
                 </div>
             </div>
             <div class="px-4 pb-4 flex items-center justify-between">
-                <span class="text-xs px-2.5 py-1 rounded-full font-medium ${
-                    disponible
-                        ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
-                        : "bg-rose-500/15 text-rose-300 border border-rose-500/30"
-                }">
-                    ${disponible ? `${prenda.cantidad} disponibles` : "Agotado"}
+                <span class="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full font-medium ${badgeClase}">
+                    ${badgeIcono}
+                    ${badgeTexto}
                 </span>
             </div>
         `;

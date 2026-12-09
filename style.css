@@ -433,3 +433,13 @@ button[onclick*="cerrar"] svg, button[onclick*="logout"] svg, button[onclick*="s
     color: #9d174d !important;
     stroke: #9d174d !important;
 }
+/* =========================================================
+   AÑADIR AL FINAL: LETRA BLANCA EN EL BOTÓN "GUARDAR PRENDA"
+   ========================================================= */
+.neon-btn, .neon-btn span, .neon-btn svg,
+.btn-morado, .btn-morado span, .btn-morado svg,
+.btn-rosado, .btn-rosado span, .btn-rosado svg,
+button[type="submit"], button[type="submit"] span, button[type="submit"] svg,
+form button.neon-btn span {
+    color: #ffffff !important;
+}

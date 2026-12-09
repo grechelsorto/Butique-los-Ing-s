@@ -445,3 +445,19 @@
     </script>
 </body>
 </html>
+
+<!-- Separador visual -->
+<div class="relative flex py-2 items-center">
+    <div class="flex-grow border-t border-purple-200"></div>
+    <span class="flex-shrink mx-3 text-xs font-semibold text-purple-800 uppercase">O sube una foto real</span>
+    <div class="flex-grow border-t border-purple-200"></div>
+</div>
+
+<!-- Botón para cargar imagen desde tus archivos -->
+<div class="mt-1">
+    <label for="input-archivo-prenda" class="btn-outline w-full py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 cursor-pointer">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+        <span id="texto-archivo-seleccionado">Subir imagen desde mis archivos</span>
+    </label>
+    <input type="file" id="input-archivo-prenda" accept="image/*" class="hidden">
+</div>

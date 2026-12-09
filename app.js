@@ -2199,54 +2199,67 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("btnCerrarSesionMobile")?.addEventListener("click", cerrarSesion);
 });
 /* ==========================================================================
-   EXTENSIÓN: VER CONTRASEÑA (LOGIN) + SUBIR IMAGEN LOCAL (INVENTARIO)
+   EXTENSIÓN: VER CONTRASEÑA CENTRADO (LOGIN) + SUBIR IMAGEN LOCAL (INVENTARIO)
    (Añadido al final sin modificar el código existente)
    ========================================================================== */
 document.addEventListener('DOMContentLoaded', () => {
     // ----------------------------------------------------------------------
-    // 1. BOTÓN DE OJO PARA VER / OCULTAR CONTRASEÑA EN LOGIN.HTML
+    // 1. BOTÓN DE OJO CENTRADO EXACTAMENTE EN EL INPUT DE CONTRASEÑA
     // ----------------------------------------------------------------------
     const passwordInput = document.getElementById('password') || document.querySelector('input[type="password"]');
     if (passwordInput && !document.getElementById('btn-toggle-password')) {
-        const wrapper = passwordInput.parentElement;
-        if (wrapper) {
-            wrapper.style.position = 'relative';
-            passwordInput.style.paddingRight = '44px';
+        // Creamos un contenedor exclusivo para el input para que el ojo quede 100% centrado
+        const inputWrapper = document.createElement('div');
+        inputWrapper.style.cssText = `
+            position: relative;
+            display: flex;
+            align-items: center;
+            width: 100%;
+        `;
 
-            const toggleBtn = document.createElement('button');
-            toggleBtn.type = 'button';
-            toggleBtn.id = 'btn-toggle-password';
-            toggleBtn.title = 'Mostrar / Ocultar contraseña';
-            toggleBtn.setAttribute('aria-label', 'Mostrar u ocultar contraseña');
-            toggleBtn.style.cssText = `
-                position: absolute;
-                right: 10px;
-                top: 50%;
-                transform: translateY(-50%);
-                background: transparent !important;
-                border: none !important;
-                color: #6b21a8 !important;
-                cursor: pointer;
-                padding: 4px;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                z-index: 10;
-            `;
+        // Insertamos el contenedor justo donde estaba el input y metemos el input dentro
+        passwordInput.parentNode.insertBefore(inputWrapper, passwordInput);
+        inputWrapper.appendChild(passwordInput);
 
-            const eyeOpenSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6b21a8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>`;
-            const eyeOffSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9d174d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>`;
+        passwordInput.style.width = '100%';
+        passwordInput.style.paddingRight = '44px';
 
-            toggleBtn.innerHTML = eyeOpenSVG;
+        const toggleBtn = document.createElement('button');
+        toggleBtn.type = 'button';
+        toggleBtn.id = 'btn-toggle-password';
+        toggleBtn.title = 'Mostrar / Ocultar contraseña';
+        toggleBtn.setAttribute('aria-label', 'Mostrar u ocultar contraseña');
+        toggleBtn.style.cssText = `
+            position: absolute;
+            right: 12px;
+            top: 0;
+            bottom: 0;
+            margin: auto 0;
+            height: 28px;
+            width: 28px;
+            background: transparent !important;
+            border: none !important;
+            color: #6b21a8 !important;
+            cursor: pointer;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+        `;
 
-            toggleBtn.addEventListener('click', () => {
-                const isHidden = passwordInput.type === 'password';
-                passwordInput.type = isHidden ? 'text' : 'password';
-                toggleBtn.innerHTML = isHidden ? eyeOffSVG : eyeOpenSVG;
-            });
+        const eyeOpenSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6b21a8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>`;
+        const eyeOffSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9d174d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>`;
 
-            wrapper.appendChild(toggleBtn);
-        }
+        toggleBtn.innerHTML = eyeOpenSVG;
+
+        toggleBtn.addEventListener('click', () => {
+            const isHidden = passwordInput.type === 'password';
+            passwordInput.type = isHidden ? 'text' : 'password';
+            toggleBtn.innerHTML = isHidden ? eyeOffSVG : eyeOpenSVG;
+        });
+
+        inputWrapper.appendChild(toggleBtn);
     }
 
     // ----------------------------------------------------------------------
@@ -2258,14 +2271,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (aiBtn && !document.getElementById('input-subir-foto-local')) {
         const container = aiBtn.parentElement;
 
-        // Input oculto para seleccionar foto del teléfono o PC
         const fileInput = document.createElement('input');
         fileInput.type = 'file';
         fileInput.id = 'input-subir-foto-local';
         fileInput.accept = 'image/*';
         fileInput.style.display = 'none';
 
-        // Botón visual combinado con el tema claro (blanco/morado)
         const uploadBtn = document.createElement('button');
         uploadBtn.type = 'button';
         uploadBtn.className = 'btn-outline w-full py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 mt-2';
@@ -2282,7 +2293,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const reader = new FileReader();
             reader.onload = (event) => {
-                // Redimensionamos suavemente la imagen (máx 800px) para que suba rápido a Supabase sin pesar demasiado
                 const img = new Image();
                 img.onload = () => {
                     const canvas = document.createElement('canvas');
@@ -2305,12 +2315,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     const base64Image = canvas.toDataURL('image/jpeg', 0.82);
 
-                    // 1. Si tu app usa una variable global de imagen generada, la actualizamos
                     if (typeof window.imagenGeneradaBase64 !== 'undefined') {
                         window.imagenGeneradaBase64 = base64Image;
                     }
 
-                    // 2. Si existe un input oculto o de URL de imagen en el formulario, lo llenamos
                     const hiddenImgInput = document.getElementById('imagen_url') ||
                                            document.getElementById('foto-url') ||
                                            document.querySelector('input[name*="imagen"]');
@@ -2319,7 +2327,6 @@ document.addEventListener('DOMContentLoaded', () => {
                         hiddenImgInput.dispatchEvent(new Event('input', { bubbles: true }));
                     }
 
-                    // 3. Mostramos la vista previa en el contenedor de imagen del formulario
                     let previewImg = document.getElementById('preview-imagen-ia') ||
                                      document.querySelector('#preview-container img') ||
                                      container.parentElement.querySelector('img');
@@ -2331,7 +2338,6 @@ document.addEventListener('DOMContentLoaded', () => {
                             previewImg.parentElement.classList.remove('hidden');
                         }
                     } else {
-                        // Si no había etiqueta <img> visible aún, creamos una vista previa limpia
                         const previewBox = document.createElement('div');
                         previewBox.className = 'mt-3 rounded-xl overflow-hidden border border-purple-300 bg-white p-2 text-center';
                         previewBox.innerHTML = `

@@ -2356,3 +2356,87 @@ document.addEventListener('DOMContentLoaded', () => {
         container.appendChild(uploadBtn);
     }
 });
+/* ==========================================================================
+   SUBIDA DE IMAGEN REAL A SUPABASE STORAGE (MANTIENE INTACTA LA IA)
+   ========================================================================== */
+document.addEventListener('DOMContentLoaded', () => {
+    const inputArchivo = document.getElementById('input-archivo-prenda');
+    const textoArchivo = document.getElementById('texto-archivo-seleccionado');
+
+    if (!inputArchivo) return;
+
+    inputArchivo.addEventListener('change', async (e) => {
+        const archivo = e.target.files[0];
+        if (!archivo) return;
+
+        // Mostrar estado de carga en el botón
+        const textoOriginal = textoArchivo.textContent;
+        textoArchivo.textContent = 'Subiendo foto a la nube...';
+
+        try {
+            // 1. Crear un nombre único para evitar que se sobrescriban fotos con el mismo nombre
+            const extension = archivo.name.split('.').pop();
+            const nombreUnico = `prenda_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${extension}`;
+
+            // 2. Subir el archivo al bucket 'prendas' de Supabase Storage
+            // NOTA: Si tu cliente en app.js se llama 'supabaseClient' o '_supabase', cámbialo aquí abajo
+            const cliente = window.supabaseClient || supabase; 
+
+            const { data, error } = await cliente.storage
+                .from('prendas')
+                .upload(nombreUnico, archivo, {
+                    cacheControl: '3600',
+                    upsert: false
+                });
+
+            if (error) throw error;
+
+            // 3. Obtener la URL pública de la imagen recién subida
+            const { data: urlData } = cliente.storage
+                .from('prendas')
+                .getPublicUrl(nombreUnico);
+
+            const urlPublica = urlData.publicUrl;
+
+            // 4. Pasar esa URL al mismo lugar donde la IA deja su imagen para que "Guardar Prenda" la tome
+            // Actualizamos variable global si existe:
+            if (typeof window.imagenGeneradaUrl !== 'undefined') window.imagenGeneradaUrl = urlPublica;
+            if (typeof imagenGeneradaUrl !== 'undefined') imagenGeneradaUrl = urlPublica;
+
+            // Actualizamos input oculto si existe:
+            const inputUrlOculto = document.getElementById('imagen_url') || 
+                                   document.getElementById('url-imagen') || 
+                                   document.querySelector('input[name*="imagen"]');
+            if (inputUrlOculto) {
+                inputUrlOculto.value = urlPublica;
+            }
+
+            // 5. Mostrar la vista previa en el cuadro de imagen del formulario
+            const imgPreview = document.getElementById('preview-imagen') || 
+                               document.getElementById('imagen-preview') || 
+                               document.querySelector('#contenedor-preview img, form img');
+
+            if (imgPreview) {
+                imgPreview.src = urlPublica;
+                imgPreview.classList.remove('hidden');
+                if (imgPreview.parentElement) imgPreview.parentElement.classList.remove('hidden');
+            }
+
+            // Guardamos la URL en un atributo del formulario por seguridad
+            const formPrenda = inputArchivo.closest('form');
+            if (formPrenda) {
+                formPrenda.dataset.fotoSubidaUrl = urlPublica;
+            }
+
+            textoArchivo.textContent = '¡Foto cargada con éxito!';
+            setTimeout(() => {
+                textoArchivo.textContent = 'Cambiar imagen seleccionada';
+            }, 2500);
+
+        } catch (err) {
+            console.error('Error al subir imagen a Supabase:', err);
+            alert('No se pudo subir la imagen: ' + err.message);
+            textoArchivo.textContent = textoOriginal;
+        }
+    });
+});

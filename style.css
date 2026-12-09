@@ -115,7 +115,7 @@ body {
 }
 
 /* =========================================================
-   CORRECCIONES ESPECÍFICAS PARA LAS 3 ZONAS MARCADAS
+   CORRECCIONES DE CONTRASTE Y FONDOS OSCUROS
    ========================================================= */
 
 /* 1. TEXTOS BLANCOS DE TAILWIND -> NEGRO INTENSO */
@@ -131,7 +131,7 @@ body {
     color: #111827 !important;
 }
 
-/* 2. ETIQUETAS PÁLIDAS DE FORMULARIOS -> MORADO OSCURO */
+/* 2. ETIQUETAS PÁLIDAS -> MORADO OSCURO */
 label,
 .text-pink-200, .text-pink-300, .text-pink-400,
 .text-purple-200, .text-purple-300, .text-purple-400,
@@ -141,14 +141,13 @@ label,
     font-weight: 700 !important;
 }
 
-/* 3. BARRA SUPERIOR (CORRIGE EL FONDO NEGRO Y EL RECUADRO RARO DEL LOGO) */
+/* 3. BARRA SUPERIOR Y BOTÓN DE LAS 3 RAYITAS (MENÚ HAMBURGUESA) */
 header, nav {
     background-color: #ffffff !important;
     border-bottom: 1.5px solid #e5e7eb !important;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
 }
 
-/* Quita el borde y fondo cuadrado del enlace del logo "Boutique Los Ing's" */
 header a:first-child, nav a:first-child,
 header > div > a:first-child, nav > div > a:first-child {
     background-color: transparent !important;
@@ -158,22 +157,14 @@ header > div > a:first-child, nav > div > a:first-child {
     padding-left: 0 !important;
 }
 
-/* Botón "Acceso Personal" o "Salir" en la barra superior */
+/* Atrapa cualquier botón oscuro o con opacidad en la barra superior (incluye las 3 rayitas) */
 header button, nav button,
-header a:last-child, nav a:last-child {
-    background-color: #fdf2f8 !important;
-    color: #9d174d !important;
-    border: 1.5px solid #9d174d !important;
-    border-radius: 10px !important;
-    font-weight: 700 !important;
-}
-
-/* 4. BOTÓN DE MENÚ HAMBURGUESA (LAS 3 RAYITAS DE ARRIBA A LA DERECHA) */
-button[aria-label*="menu"],
-button[aria-label*="Menu"],
-header button:last-of-type,
-nav button:last-of-type,
-.bg-slate-800, .bg-slate-900, .bg-gray-800, .bg-gray-900 {
+header button[class*="bg-"], nav button[class*="bg-"],
+[class*="bg-slate-8"], [class*="bg-slate-9"],
+[class*="bg-gray-8"], [class*="bg-gray-9"],
+[class*="bg-zinc-8"], [class*="bg-zinc-9"],
+[class*="bg-neutral-8"], [class*="bg-neutral-9"],
+[class*="bg-black"] {
     background-color: #ffffff !important;
     color: #6b21a8 !important;
     border: 1.5px solid #6b21a8 !important;
@@ -184,22 +175,54 @@ header button svg, nav button svg {
     stroke: #6b21a8 !important;
 }
 
-/* 5. ZONA INFERIOR DE LA PORTADA ("Calidad garantizada", "Envíos a toda Honduras", etc.)
-      Les pone fondo blanco sólido para que se lean perfecto sobre la imagen oscura */
+/* 4. PORTADA PRINCIPAL (ACLARA EL FONDO OSCURO PARA QUE TODO SE LEA BIEN) */
+section:first-of-type,
+header + section,
+main > section:first-child {
+    background: linear-gradient(135deg, #fdf2f8 0%, #f3e8ff 50%, #ffffff 100%) !important;
+    background-image: linear-gradient(135deg, #fdf2f8 0%, #f3e8ff 50%, #ffffff 100%) !important;
+    border-bottom: 1.5px solid #e9d5ff !important;
+}
+
+/* Quita cualquier filtro o capa negra encima de la portada */
+section:first-of-type::before,
+section:first-of-type::after,
+header + section::before,
+header + section::after {
+    display: none !important;
+    background: transparent !important;
+}
+
+/* Asegura que "Calidad garantizada", "Envíos a toda Honduras", etc. tengan fondo blanco limpio */
+section:first-of-type .grid > div,
+header + section .grid > div,
 div[class*="grid-cols-2"] > div {
-    background-color: rgba(255, 255, 255, 0.94) !important;
+    background-color: #ffffff !important;
     color: #111827 !important;
     padding: 8px 12px !important;
     border-radius: 10px !important;
-    border: 1px solid #d8b4fe !important;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15) !important;
+    border: 1.5px solid #d8b4fe !important;
+    box-shadow: 0 2px 6px rgba(107, 33, 168, 0.08) !important;
 }
 
-div[class*="grid-cols-2"] > div span,
-div[class*="grid-cols-2"] > div p {
-    color: #111827 !important;
+/* 5. MENSAJE FLOTANTE / NOTIFICACIÓN ("¡Bienvenido/a, inventario1!") */
+[role="alert"],
+[role="status"],
+.toast, .snackbar,
+div[class*="fixed"][class*="bottom"],
+div[class*="fixed"][class*="top"] {
+    background-color: #ffffff !important;
+    color: #4c1d95 !important;
+    border: 2px solid #6b21a8 !important;
+    box-shadow: 0 8px 20px rgba(107, 33, 168, 0.18) !important;
     font-weight: 700 !important;
-    text-shadow: none !important;
+}
+
+[role="alert"] *,
+[role="status"] *,
+div[class*="fixed"][class*="bottom"] span,
+div[class*="fixed"][class*="top"] span {
+    color: #4c1d95 !important;
 }
 
 /* 6. BOTONES PRINCIPALES (MORADO Y ROSADO) CON LETRA BLANCA */
@@ -216,7 +239,7 @@ a.neon-btn, a.neon-btn * {
     background-color: var(--morado-principal) !important;
 }
 
-/* Botón "Contáctanos" en la portada */
+/* Botón "Contáctanos" */
 a[href*="contacto"], a[href*="whatsapp"] {
     background-color: #ffffff !important;
     color: #6b21a8 !important;

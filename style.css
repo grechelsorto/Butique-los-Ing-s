@@ -389,3 +389,31 @@ button[class*="lg:hidden"] * {
     color: #6b21a8 !important;
     stroke: #6b21a8 !important;
 }
+/* =========================================================
+   CORRECCIÓN FINAL: TEXTO BLANCO EN "GUARDAR PRENDA" + BOTÓN MENÚ
+   ========================================================= */
+
+/* 1. Fuerza que TODO el texto dentro de botones morados o rosados ("Guardar Prenda") sea BLANCO */
+.neon-btn, .neon-btn span, .neon-btn svg,
+.btn-morado, .btn-morado span, .btn-morado svg,
+.btn-rosado, .btn-rosado span, .btn-rosado svg,
+button[type="submit"], button[type="submit"] span, button[type="submit"] svg,
+form button:not([type="button"]) span {
+    color: #ffffff !important;
+}
+
+/* 2. Convierte el cuadro gris oscuro al lado de "Salir" a lila claro con borde y 3 rayitas moradas */
+header button,
+nav button,
+header [class*="bg-slate"], header [class*="bg-gray"],
+nav [class*="bg-slate"], nav [class*="bg-gray"] {
+    background-color: #f3e8ff !important;
+    border: 1.5px solid #6b21a8 !important;
+    color: #6b21a8 !important;
+}
+
+header button svg, header button i,
+nav button svg, nav button i {
+    color: #6b21a8 !important;
+    stroke: #6b21a8 !important;
+}

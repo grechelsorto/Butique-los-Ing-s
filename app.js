@@ -2357,10 +2357,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 /* ==========================================================================
-   UBICACIÓN AUTOMÁTICA DEBAJO DE "GENERAR FOTOGRAFÍA CON IA" + SUPABASE
+   SUBIDA DE IMAGEN REAL A SUPABASE (PARA NUEVA PRENDA Y ACTUALIZAR PRENDA)
    ========================================================================== */
 document.addEventListener('DOMContentLoaded', () => {
-    // 1. Buscar el botón exacto de "Generar fotografía con IA"
     const btnIA = document.getElementById('btn-generar-ia') ||
                   Array.from(document.querySelectorAll('button')).find(b =>
                       b.textContent.toLowerCase().includes('generar fotograf') ||
@@ -2369,7 +2368,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (!btnIA || document.getElementById('bloque-subir-foto-local')) return;
 
-    // 2. Crear el contenedor con el separador y el botón
+    // 1. Insertar el botón justo debajo de "Generar fotografía con IA"
     const bloqueSubida = document.createElement('div');
     bloqueSubida.id = 'bloque-subir-foto-local';
     bloqueSubida.className = 'w-full mt-2 mb-2';
@@ -2386,10 +2385,28 @@ document.addEventListener('DOMContentLoaded', () => {
         <input type="file" id="input-archivo-prenda" accept="image/*" class="hidden">
     `;
 
-    // 3. Insertarlo INMEDIATAMENTE DESPUÉS del botón "Generar fotografía con IA"
     btnIA.insertAdjacentElement('afterend', bloqueSubida);
 
-    // 4. Conectar eventos de selección y subida a Supabase Storage
+    // 2. Función inteligente para obtener la conexión activa de Supabase
+    function obtenerClienteSupabase() {
+        if (typeof supabase !== 'undefined' && supabase && supabase.storage) return supabase;
+        if (typeof supabaseClient !== 'undefined' && supabaseClient && supabaseClient.storage) return supabaseClient;
+        if (typeof _supabase !== 'undefined' && _supabase && _supabase.storage) return _supabase;
+        if (window.supabaseClient && window.supabaseClient.storage) return window.supabaseClient;
+        if (window._supabase && window._supabase.storage) return window._supabase;
+
+        // Si las credenciales están en variables globales (SUPABASE_URL y SUPABASE_KEY / SUPABASE_ANON_KEY)
+        if (window.supabase && typeof window.supabase.createClient === 'function') {
+            const url = (typeof SUPABASE_URL !== 'undefined') ? SUPABASE_URL : window.SUPABASE_URL;
+            const key = (typeof SUPABASE_ANON_KEY !== 'undefined') ? SUPABASE_ANON_KEY :
+                        (typeof SUPABASE_KEY !== 'undefined') ? SUPABASE_KEY : window.SUPABASE_ANON_KEY;
+            if (url && key) {
+                return window.supabase.createClient(url, key);
+            }
+        }
+        return null;
+    }
+
     const btnAbrir = document.getElementById('btn-abrir-archivos');
     const inputArchivo = document.getElementById('input-archivo-prenda');
     const textoArchivo = document.getElementById('texto-archivo-seleccionado');
@@ -2404,53 +2421,57 @@ document.addEventListener('DOMContentLoaded', () => {
         textoArchivo.textContent = 'Subiendo foto a la nube...';
 
         try {
+            const cliente = obtenerClienteSupabase();
+            if (!cliente || !cliente.storage) {
+                throw new Error('No se encontró la conexión activa de Supabase. Revisa el nombre de la variable arriba en app.js.');
+            }
+
+            // Crear nombre único para la foto
             const extension = archivo.name.split('.').pop();
             const nombreUnico = `prenda_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${extension}`;
-            const cliente = window.supabaseClient || supabase;
 
+            // Subir al bucket 'prendas'
             const { error } = await cliente.storage
                 .from('prendas')
                 .upload(nombreUnico, archivo, { cacheControl: '3600', upsert: false });
 
             if (error) throw error;
 
+            // Obtener enlace público
             const { data: urlData } = cliente.storage
                 .from('prendas')
                 .getPublicUrl(nombreUnico);
 
             const urlPublica = urlData.publicUrl;
 
-            // Guardar URL en el formulario y variables globales
-            if (typeof window.imagenGeneradaUrl !== 'undefined') window.imagenGeneradaUrl = urlPublica;
-            if (typeof imagenGeneradaUrl !== 'undefined') imagenGeneradaUrl = urlPublica;
-
-            const inputUrlOculto = document.getElementById('imagen_url') ||
-                                   document.getElementById('url-imagen') ||
-                                   document.querySelector('input[name*="imagen"]');
-            if (inputUrlOculto) inputUrlOculto.value = urlPublica;
-
-            const formPrenda = btnIA.closest('form');
-            if (formPrenda) formPrenda.dataset.fotoSubidaUrl = urlPublica;
-
-            // Mostrar vista previa
-            let imgPreview = document.getElementById('preview-imagen') ||
-                             document.getElementById('imagen-preview') ||
-                             document.querySelector('#contenedor-preview img, form img');
+            // Reemplazar la foto en la vista previa actual (tanto en Nueva Prenda como en Actualizar Prenda)
+            const formPrenda = btnIA.closest('form') || document;
+            const imgPreview = formPrenda.querySelector('img') ||
+                               document.getElementById('preview-imagen') ||
+                               document.getElementById('imagen-preview');
 
             if (imgPreview) {
                 imgPreview.src = urlPublica;
                 imgPreview.classList.remove('hidden');
                 if (imgPreview.parentElement) imgPreview.parentElement.classList.remove('hidden');
-            } else {
-                const previewDiv = document.createElement('div');
-                previewDiv.className = 'mt-3 p-2 border border-purple-300 rounded-xl bg-white text-center';
-                previewDiv.innerHTML = `<img src="${urlPublica}" alt="Vista previa" class="mx-auto max-h-44 rounded-lg object-contain">`;
-                bloqueSubida.appendChild(previewDiv);
             }
 
-            textoArchivo.textContent = '¡Foto cargada con éxito!';
+            // Actualizar inputs ocultos o variables de imagen para que "Actualizar Prenda" guarde esta nueva foto
+            const inputUrlOculto = document.getElementById('imagen_url') ||
+                                   document.getElementById('url-imagen') ||
+                                   document.querySelector('input[name*="imagen"]');
+            if (inputUrlOculto) {
+                inputUrlOculto.value = urlPublica;
+                inputUrlOculto.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+
+            if (typeof window.imagenGeneradaUrl !== 'undefined') window.imagenGeneradaUrl = urlPublica;
+            if (typeof imagenGeneradaUrl !== 'undefined') imagenGeneradaUrl = urlPublica;
+            if (formPrenda.dataset) formPrenda.dataset.fotoSubidaUrl = urlPublica;
+
+            textoArchivo.textContent = '¡Foto reemplazada con éxito!';
             setTimeout(() => {
-                textoArchivo.textContent = 'Cambiar imagen seleccionada';
+                textoArchivo.textContent = 'Subir imagen desde mis archivos';
             }, 2500);
 
         } catch (err) {

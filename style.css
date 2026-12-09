@@ -1,196 +1,198 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
 :root {
-    /* Fondos limpios y descansados para la vista */
-    --bg-primary: #f8f7fa;               /* Blanco humo muy suave (evita encandilar) */
-    --bg-card: #ffffff;                  /* Blanco puro para tarjetas y formularios */
-    --bg-sidebar: #ffffff;               /* Barra lateral blanca y limpia */
-
-    /* Textos de alto contraste */
-    --text-primary: #111827;             /* Negro suave (máxima legibilidad) */
-    --text-secondary: #374151;           /* Gris oscuro para subtítulos */
-
-    /* Paleta Morado y Rosado accesible (tonos profundos) */
-    --morado-principal: #6b21a8;         /* Morado elegante y fuerte */
-    --morado-hover: #581c87;             /* Morado más oscuro al pasar el mouse */
-    --morado-suave: #f3e8ff;             /* Fondo morado pastel muy claro */
-
-    --rosado-principal: #9d174d;         /* Rosado frambuesa oscuro (muy legible) */
-    --rosado-hover: #831843;             /* Rosado más oscuro al pasar el mouse */
-    --rosado-suave: #fce7f3;             /* Fondo rosado pastel muy claro */
-
-    --borde-suave: #d1d5db;              /* Borde gris claro bien definido */
-    --color-error: #b91c1c;              /* Rojo oscuro para alertas */
+    --bg-primary: #f8f7fa;
+    --bg-card: #ffffff;
+    --bg-sidebar: #ffffff;
+    --text-primary: #111827;
+    --text-secondary: #374151;
+    --morado-principal: #6b21a8;
+    --morado-hover: #581c87;
+    --morado-suave: #f3e8ff;
+    --rosado-principal: #9d174d;
+    --rosado-hover: #831843;
+    --rosado-suave: #fce7f3;
+    --borde-suave: #d1d5db;
+    --color-error: #b91c1c;
 }
 
 body {
-    background-color: var(--bg-primary);
-    color: var(--text-primary);
+    background-color: var(--bg-primary) !important;
+    color: var(--text-primary) !important;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    line-height: 1.6;                    /* Espaciado cómodo para leer */
+    line-height: 1.6;
 }
 
 /* --- TARJETAS --- */
 .neon-card {
-    background-color: var(--bg-card);
-    border: 1.5px solid #e5e7eb;
+    background-color: var(--bg-card) !important;
+    border: 1.5px solid #e5e7eb !important;
     border-radius: 12px;
     box-shadow: 0 4px 12px rgba(17, 24, 39, 0.05);
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.neon-card:hover {
-    border-color: var(--morado-principal);
-    box-shadow: 0 6px 16px rgba(107, 33, 168, 0.08);
-}
-
-/* Tarjetas de estadísticas con bordes gruesos a la izquierda para diferenciarlas fácil */
 .stat-card-magenta {
-    background-color: #ffffff;
-    border: 1px solid #f9a8d4;
-    border-left: 5px solid var(--rosado-principal);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    background-color: #ffffff !important;
+    border: 1px solid #f9a8d4 !important;
+    border-left: 5px solid var(--rosado-principal) !important;
 }
 
 .stat-card-violet {
-    background-color: #ffffff;
-    border: 1px solid #d8b4fe;
-    border-left: 5px solid var(--morado-principal);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    background-color: #ffffff !important;
+    border: 1px solid #d8b4fe !important;
+    border-left: 5px solid var(--morado-principal) !important;
 }
 
 .stat-card-cyan {
-    background-color: #ffffff;
-    border: 1px solid #e9d5ff;
-    border-left: 5px solid #7e22ce;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    background-color: #ffffff !important;
+    border: 1px solid #e9d5ff !important;
+    border-left: 5px solid #7e22ce !important;
 }
 
 /* --- FORMULARIOS E INPUTS --- */
-.neon-input {
-    background-color: #ffffff;
-    border: 1.5px solid #9ca3af;         /* Borde bien visible */
-    color: var(--text-primary);
+.neon-input, input, textarea, select {
+    background-color: #ffffff !important;
+    border: 1.5px solid #9ca3af !important;
+    color: #111827 !important;
     font-weight: 500;
-    transition: all 0.2s ease;
 }
 
-.neon-input::placeholder {
-    color: #6b7280;                      /* Gris medio legible */
+.neon-input::placeholder, input::placeholder, textarea::placeholder {
+    color: #6b7280 !important;
 }
 
-.neon-input:hover {
-    border-color: var(--morado-principal);
-}
-
-.neon-input:focus {
-    border-color: var(--morado-principal);
-    box-shadow: 0 0 0 3px rgba(107, 33, 168, 0.2);
+.neon-input:focus, input:focus, textarea:focus {
+    border-color: var(--morado-principal) !important;
+    box-shadow: 0 0 0 3px rgba(107, 33, 168, 0.2) !important;
     outline: none;
 }
 
-.neon-input:user-invalid {
-    border-color: var(--color-error);
-    box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.15);
-}
-
-/* --- BOTONES COMBINADOS Y DE ALTA LEGIBILIDAD --- */
-
-/* 1. Botón Principal (Morado sólido + letra blanca) */
+/* --- BOTONES --- */
 .neon-btn, .btn-morado {
-    background-color: var(--morado-principal);
+    background-color: var(--morado-principal) !important;
     color: #ffffff !important;
-    font-weight: 600;
-    border: 2px solid transparent;
+    font-weight: 600 !important;
+    border: 2px solid transparent !important;
     box-shadow: 0 2px 6px rgba(107, 33, 168, 0.25);
-    transition: all 0.2s ease;
-    cursor: pointer;
 }
 
 .neon-btn:hover, .btn-morado:hover {
-    background-color: var(--morado-hover);
-    transform: translateY(-1px);
-    box-shadow: 0 4px 10px rgba(88, 28, 135, 0.35);
+    background-color: var(--morado-hover) !important;
 }
 
-/* 2. Botón Secundario / Acción (Rosado intenso + letra blanca) */
 .btn-rosado {
-    background-color: var(--rosado-principal);
+    background-color: var(--rosado-principal) !important;
     color: #ffffff !important;
-    font-weight: 600;
-    border: 2px solid transparent;
-    box-shadow: 0 2px 6px rgba(157, 23, 77, 0.25);
-    transition: all 0.2s ease;
-    cursor: pointer;
+    font-weight: 600 !important;
+    border: 2px solid transparent !important;
 }
 
-.btn-rosado:hover {
-    background-color: var(--rosado-hover);
-    transform: translateY(-1px);
-    box-shadow: 0 4px 10px rgba(131, 24, 67, 0.35);
-}
-
-/* 3. Botón Suave / Cancelar / Ver detalles (Fondo claro + borde y letra morada) */
 .btn-outline {
-    background-color: #ffffff;
+    background-color: #ffffff !important;
     color: var(--morado-principal) !important;
-    font-weight: 600;
-    border: 2px solid var(--morado-principal);
-    transition: all 0.2s ease;
-    cursor: pointer;
-}
-
-.btn-outline:hover {
-    background-color: var(--morado-suave);
-}
-
-.neon-btn:active, .btn-morado:active, .btn-rosado:active, .btn-outline:active {
-    transform: translateY(0);
+    font-weight: 600 !important;
+    border: 2px solid var(--morado-principal) !important;
 }
 
 /* --- TÍTULOS Y NAVEGACIÓN --- */
 .neon-title {
-    color: var(--morado-principal);
+    color: var(--morado-principal) !important;
     font-weight: 700;
-    text-shadow: none;
+    text-shadow: none !important;
 }
 
 .sidebar {
-    background-color: var(--bg-sidebar);
+    background-color: var(--bg-sidebar) !important;
     border-right: 1.5px solid #e5e7eb;
 }
 
-/* Opción activa del menú lateral (fondo rosado suave + texto y borde oscuro) */
 .nav-link-active {
-    background-color: var(--rosado-suave);
+    background-color: var(--rosado-suave) !important;
     color: var(--rosado-principal) !important;
-    font-weight: 700;
-    border: 1.5px solid #f472b6;
-    border-left: 5px solid var(--rosado-principal);
+    font-weight: 700 !important;
+    border: 1.5px solid #f472b6 !important;
+    border-left: 5px solid var(--rosado-principal) !important;
 }
 
-/* --- SCROLLBAR --- */
-::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+/* =========================================================
+   SOLUCIÓN DEFINITIVA PARA TEXTOS INVISIBLES EN TODO EL SITIO
+   ========================================================= */
+
+/* 1. Convierte TODOS los textos blancos o casi blancos de Tailwind a NEGRO INTENSO
+      (Arregla: números de stock, valor de inventario y nombre "Chaqueta de cuero") */
+.text-white,
+.text-slate-50, .text-slate-100, .text-slate-200,
+.text-gray-50, .text-gray-100, .text-gray-200,
+.text-zinc-50, .text-zinc-100, .text-zinc-200,
+.text-neutral-50, .text-neutral-100, .text-neutral-200,
+[class*="stat-card"] h2,
+[class*="stat-card"] h3,
+[class*="stat-card"] p,
+[class*="stat-card"] span,
+[class*="stat-card"] div {
+    color: #111827 !important;
 }
 
-::-webkit-scrollbar-track {
-    background: #f3f4f6;
+/* 2. Oscurece etiquetas pálidas (PRENDA/DESCRIPCIÓN, UNIDADES EN STOCK, etc.) */
+label,
+.text-pink-200, .text-pink-300, .text-pink-400,
+.text-purple-200, .text-purple-300, .text-purple-400,
+.text-slate-300, .text-slate-400,
+.text-gray-300, .text-gray-400 {
+    color: #4c1d95 !important;
+    font-weight: 700 !important;
 }
 
-::-webkit-scrollbar-thumb {
-    background: #9ca3af;
-    border-radius: 9999px;
+/* 3. PORTADA SUPERIOR (Donde dice "Calidad garantizada", "Stock en tiempo real", etc.)
+      Les pone una etiqueta blanca sólida detrás para que se lean perfecto sobre cualquier foto */
+section:first-of-type .grid span,
+section:first-of-type .grid p,
+section:first-of-type .grid div,
+header + section .grid span,
+header + section .grid div {
+    background-color: rgba(255, 255, 255, 0.92) !important;
+    color: #111827 !important;
+    padding: 4px 10px !important;
+    border-radius: 8px !important;
+    font-weight: 700 !important;
+    text-shadow: none !important;
 }
 
-::-webkit-scrollbar-thumb:hover {
-    background: var(--morado-principal);
+/* El párrafo descriptivo de la portada ("Descubre vestidos, blusas...") */
+section:first-of-type > div > p,
+header + section > div > p {
+    background-color: rgba(17, 24, 39, 0.72) !important;
+    color: #ffffff !important;
+    padding: 10px 14px !important;
+    border-radius: 10px !important;
 }
 
-/* --- ICONOS --- */
-[data-lucide], svg.lucide {
-    stroke-width: 2px;                    /* Un poco más gruesos para verse mejor */
-    display: inline-block;
-    vertical-align: middle;
+/* 4. Convierte fondos oscuros sueltos (menú hamburguesa, caja "Contáctanos", barra superior) */
+.bg-slate-800, .bg-slate-900, .bg-gray-800, .bg-gray-900,
+a[href*="contacto"] {
+    background-color: #ffffff !important;
+    color: #6b21a8 !important;
+    border: 2px solid #6b21a8 !important;
+    font-weight: 700 !important;
+}
+
+/* 5. PROTECCIÓN PARA BOTONES PRINCIPALES: garantiza que mantengan letra blanca */
+.neon-btn, .neon-btn *,
+.btn-morado, .btn-morado *,
+.btn-rosado, .btn-rosado *,
+button[type="submit"], button[type="submit"] *,
+a.neon-btn, a.neon-btn * {
+    color: #ffffff !important;
+    background-color: transparent;
+}
+.neon-btn, button[type="submit"] {
+    background-color: var(--morado-principal) !important;
+}
+
+/* 6. Botones de la barra de arriba ("Acceso Personal" / "Salir") */
+header button, header a, nav button, nav a {
+    border: 1.5px solid #9d174d !important;
+    color: #9d174d !important;
+    background-color: #fdf2f8 !important;
+    font-weight: 700 !important;
 }

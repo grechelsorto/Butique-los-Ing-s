@@ -2357,7 +2357,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 /* ==========================================================================
-   SUBIDA DE IMAGEN REAL A SUPABASE + GUARDADO EN COLUMNA "imágenes" (JSONB)
+   SUBIDA DE IMAGEN REAL A SUPABASE + GUARDADO DIRECTO EN TABLA "productos"
    ========================================================================== */
 document.addEventListener('DOMContentLoaded', () => {
     const btnIA = document.getElementById('btn-generar-ia') ||
@@ -2405,17 +2405,40 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     let ultimaFotoSubidaUrl = null;
+    let nombreOriginalEditando = null;
+
     const btnAbrir = document.getElementById('btn-abrir-archivos');
     const inputArchivo = document.getElementById('input-archivo-prenda');
     const textoArchivo = document.getElementById('texto-archivo-seleccionado');
     const formPrenda = btnIA.closest('form') || document;
 
+    // Capturar el nombre de la prenda cada vez que se presiona cualquier botón "Editar" en la tabla
+    document.addEventListener('click', (e) => {
+        const btnEditar = e.target.closest('button');
+        if (btnEditar && btnEditar.textContent.toLowerCase().includes('editar')) {
+            ultimaFotoSubidaUrl = null;
+            textoArchivo.textContent = 'Subir imagen desde mis archivos';
+            setTimeout(() => {
+                const primerInput = formPrenda.querySelector('input[type="text"]');
+                if (primerInput && primerInput.value) {
+                    nombreOriginalEditando = primerInput.value.trim();
+                }
+            }, 150);
+        }
+    });
+
     btnAbrir.addEventListener('click', () => inputArchivo.click());
 
-    // 3. Subir la foto al bucket 'prendas'
+    // 3. Subir la foto al bucket 'productos' (el mismo de la IA)
     inputArchivo.addEventListener('change', async (e) => {
         const archivo = e.target.files[0];
         if (!archivo) return;
+
+        // Guardamos el nombre que está escrito en el formulario ANTES de cualquier cambio
+        const primerInput = formPrenda.querySelector('input[type="text"]');
+        if (primerInput && primerInput.value.trim()) {
+            nombreOriginalEditando = primerInput.value.trim();
+        }
 
         const textoOriginal = textoArchivo.textContent;
         textoArchivo.textContent = 'Subiendo foto a la nube...';
@@ -2427,16 +2450,17 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             const extension = archivo.name.split('.').pop();
-            const nombreUnico = `prenda_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${extension}`;
+            const nombreUnico = `manual_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${extension}`;
 
+            // Subimos al mismo cubo 'productos' donde guarda la IA
             const { error } = await cliente.storage
-                .from('prendas')
+                .from('productos')
                 .upload(nombreUnico, archivo, { cacheControl: '3600', upsert: false });
 
             if (error) throw error;
 
             const { data: urlData } = cliente.storage
-                .from('prendas')
+                .from('productos')
                 .getPublicUrl(nombreUnico);
 
             ultimaFotoSubidaUrl = urlData.publicUrl;
@@ -2460,7 +2484,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // 4. Al dar clic en "Guardar Prenda" o "Actualizar Prenda", guardar en la columna exacta "imágenes" (jsonb)
+    // 4. Interceptar "Guardar Prenda" o "Actualizar Prenda" ANTES de que se borre el formulario
     const btnGuardar = Array.from(formPrenda.querySelectorAll('button')).find(b =>
         b.type === 'submit' ||
         b.textContent.toLowerCase().includes('guardar prenda') ||
@@ -2470,39 +2494,40 @@ document.addEventListener('DOMContentLoaded', () => {
     if (btnGuardar) {
         btnGuardar.addEventListener('click', () => {
             if (!ultimaFotoSubidaUrl) return;
-            const urlAGuardar = ultimaFotoSubidaUrl;
 
-            // Esperamos 900ms a que tu código guarde el registro y actualizamos la columna "imágenes" como arreglo JSON
+            const urlAGuardar = ultimaFotoSubidaUrl;
+            const primerInput = formPrenda.querySelector('input[type="text"]');
+            const nombreActual = (primerInput && primerInput.value.trim()) ? primerInput.value.trim() : nombreOriginalEditando;
+
+            if (!nombreActual) return;
+
+            // Ejecutamos la actualización en Supabase después de que tu código guarde los datos de texto
             setTimeout(async () => {
                 try {
                     const cliente = obtenerClienteSupabase();
                     if (!cliente) return;
 
-                    const primerInput = formPrenda.querySelector('input[type="text"]');
-                    const nombrePrenda = primerInput ? primerInput.value.trim() : '';
+                    const { error } = await cliente
+                        .from('productos')
+                        .update({ 'imágenes': [urlAGuardar] })
+                        .eq('nombre', nombreActual);
 
-                    if (nombrePrenda) {
-                        const { error } = await cliente
-                            .from('productos')
-                            .update({ 'imágenes': [urlAGuardar] })
-                            .eq('nombre', nombrePrenda);
+                    if (error) {
+                        alert('Aviso al actualizar foto en BD: ' + error.message);
+                    } else {
+                        ultimaFotoSubidaUrl = null;
+                        nombreOriginalEditando = null;
+                        textoArchivo.textContent = 'Subir imagen desde mis archivos';
 
-                        if (error) console.error('Error actualizando columna imágenes:', error);
+                        const btnRefrescar = Array.from(document.querySelectorAll('button')).find(b =>
+                            b.textContent.trim().toLowerCase() === 'actualizar'
+                        );
+                        if (btnRefrescar) btnRefrescar.click();
                     }
-
-                    ultimaFotoSubidaUrl = null;
-                    textoArchivo.textContent = 'Subir imagen desde mis archivos';
-
-                    // Si existe un botón "Actualizar" en la tabla, lo pulsamos para refrescar la lista al instante
-                    const btnRefrescar = Array.from(document.querySelectorAll('button')).find(b =>
-                        b.textContent.trim().toLowerCase() === 'actualizar'
-                    );
-                    if (btnRefrescar) btnRefrescar.click();
-
                 } catch (err) {
-                    console.error('Error sincronizando imagen en tabla:', err);
+                    console.error('Error sincronizando imagen:', err);
                 }
-            }, 900);
-        });
+            }, 1200);
+        }, true); // El 'true' captura el nombre ANTES de que el formulario se limpie
     }
 });

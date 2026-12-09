@@ -390,30 +390,46 @@ button[class*="lg:hidden"] * {
     stroke: #6b21a8 !important;
 }
 /* =========================================================
-   CORRECCIÓN FINAL: TEXTO BLANCO EN "GUARDAR PRENDA" + BOTÓN MENÚ
+   ARREGLO DEFINITIVO: BOTÓN DE LAS 3 RAYITAS Y BOTÓN "SALIR"
    ========================================================= */
 
-/* 1. Fuerza que TODO el texto dentro de botones morados o rosados ("Guardar Prenda") sea BLANCO */
-.neon-btn, .neon-btn span, .neon-btn svg,
-.btn-morado, .btn-morado span, .btn-morado svg,
-.btn-rosado, .btn-rosado span, .btn-rosado svg,
-button[type="submit"], button[type="submit"] span, button[type="submit"] svg,
-form button:not([type="button"]) span {
-    color: #ffffff !important;
-}
-
-/* 2. Convierte el cuadro gris oscuro al lado de "Salir" a lila claro con borde y 3 rayitas moradas */
-header button,
-nav button,
-header [class*="bg-slate"], header [class*="bg-gray"],
-nav [class*="bg-slate"], nav [class*="bg-gray"] {
-    background-color: #f3e8ff !important;
-    border: 1.5px solid #6b21a8 !important;
+/* 1. Atrapa el cuadro gris oscuro de arriba a la derecha (sin importar si está en header, nav o div) */
+[class*="bg-slate-7"], [class*="bg-slate-8"], [class*="bg-slate-9"],
+[class*="bg-gray-7"], [class*="bg-gray-8"], [class*="bg-gray-9"],
+button[onclick*="menu"], button[onclick*="Sidebar"], button[onclick*="sidebar"],
+button[id*="menu"], button[id*="sidebar"] {
+    background-color: #f3e8ff !important;     /* Lila claro */
+    border: 2px solid #6b21a8 !important;     /* Borde morado */
     color: #6b21a8 !important;
+    opacity: 1 !important;
 }
 
-header button svg, header button i,
-nav button svg, nav button i {
+/* 2. Hace visibles las 3 rayitas internas (ya sea ícono SVG o 3 líneas <span>/<div>) */
+[class*="bg-slate-7"] svg, [class*="bg-slate-8"] svg,
+[class*="bg-gray-7"] svg, [class*="bg-gray-8"] svg,
+button[onclick*="menu"] svg, button[onclick*="Sidebar"] svg, button[onclick*="sidebar"] svg,
+button[id*="menu"] svg, button[id*="sidebar"] svg {
     color: #6b21a8 !important;
     stroke: #6b21a8 !important;
+    fill: none !important;
+}
+
+/* Si las 3 rayitas están hechas con 3 barritas <span> o <div> */
+button[onclick*="menu"] span, button[onclick*="Sidebar"] span, button[onclick*="sidebar"] span,
+button[id*="menu"] span, button[id*="sidebar"] span {
+    background-color: #6b21a8 !important;
+}
+
+/* 3. Botón "Salir" con buen contraste rosado oscuro sobre fondo rosado claro */
+button[onclick*="cerrar"], button[onclick*="logout"], button[onclick*="salir"],
+a[href*="login"] {
+    background-color: #fdf2f8 !important;
+    border: 2px solid #9d174d !important;
+    color: #9d174d !important;
+    font-weight: 700 !important;
+}
+
+button[onclick*="cerrar"] svg, button[onclick*="logout"] svg, button[onclick*="salir"] svg {
+    color: #9d174d !important;
+    stroke: #9d174d !important;
 }

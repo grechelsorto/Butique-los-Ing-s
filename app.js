@@ -2357,7 +2357,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 /* ==========================================================================
-   SUBIDA DE IMAGEN REAL A SUPABASE (PARA NUEVA PRENDA Y ACTUALIZAR PRENDA)
+   SUBIDA DE IMAGEN REAL A SUPABASE + GUARDADO AUTOMÁTICO AL EDITAR/CREAR
    ========================================================================== */
 document.addEventListener('DOMContentLoaded', () => {
     const btnIA = document.getElementById('btn-generar-ia') ||
@@ -2387,7 +2387,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     btnIA.insertAdjacentElement('afterend', bloqueSubida);
 
-    // 2. Función inteligente para obtener la conexión activa de Supabase
+    // 2. Obtener cliente activo de Supabase
     function obtenerClienteSupabase() {
         if (typeof supabase !== 'undefined' && supabase && supabase.storage) return supabase;
         if (typeof supabaseClient !== 'undefined' && supabaseClient && supabaseClient.storage) return supabaseClient;
@@ -2395,24 +2395,24 @@ document.addEventListener('DOMContentLoaded', () => {
         if (window.supabaseClient && window.supabaseClient.storage) return window.supabaseClient;
         if (window._supabase && window._supabase.storage) return window._supabase;
 
-        // Si las credenciales están en variables globales (SUPABASE_URL y SUPABASE_KEY / SUPABASE_ANON_KEY)
         if (window.supabase && typeof window.supabase.createClient === 'function') {
             const url = (typeof SUPABASE_URL !== 'undefined') ? SUPABASE_URL : window.SUPABASE_URL;
             const key = (typeof SUPABASE_ANON_KEY !== 'undefined') ? SUPABASE_ANON_KEY :
                         (typeof SUPABASE_KEY !== 'undefined') ? SUPABASE_KEY : window.SUPABASE_ANON_KEY;
-            if (url && key) {
-                return window.supabase.createClient(url, key);
-            }
+            if (url && key) return window.supabase.createClient(url, key);
         }
         return null;
     }
 
+    let ultimaFotoSubidaUrl = null;
     const btnAbrir = document.getElementById('btn-abrir-archivos');
     const inputArchivo = document.getElementById('input-archivo-prenda');
     const textoArchivo = document.getElementById('texto-archivo-seleccionado');
+    const formPrenda = btnIA.closest('form') || document;
 
     btnAbrir.addEventListener('click', () => inputArchivo.click());
 
+    // 3. Subir la foto al bucket 'prendas' y guardarla en memoria
     inputArchivo.addEventListener('change', async (e) => {
         const archivo = e.target.files[0];
         if (!archivo) return;
@@ -2423,61 +2423,87 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const cliente = obtenerClienteSupabase();
             if (!cliente || !cliente.storage) {
-                throw new Error('No se encontró la conexión activa de Supabase. Revisa el nombre de la variable arriba en app.js.');
+                throw new Error('No se encontró la conexión activa de Supabase.');
             }
 
-            // Crear nombre único para la foto
             const extension = archivo.name.split('.').pop();
             const nombreUnico = `prenda_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${extension}`;
 
-            // Subir al bucket 'prendas'
+            // Subimos al bucket 'prendas' (puedes cambiar 'prendas' por 'productos' si prefieres usar el mismo bucket de la IA)
             const { error } = await cliente.storage
                 .from('prendas')
                 .upload(nombreUnico, archivo, { cacheControl: '3600', upsert: false });
 
             if (error) throw error;
 
-            // Obtener enlace público
             const { data: urlData } = cliente.storage
                 .from('prendas')
                 .getPublicUrl(nombreUnico);
 
-            const urlPublica = urlData.publicUrl;
+            ultimaFotoSubidaUrl = urlData.publicUrl;
 
-            // Reemplazar la foto en la vista previa actual (tanto en Nueva Prenda como en Actualizar Prenda)
-            const formPrenda = btnIA.closest('form') || document;
+            // Actualizar vista previa
             const imgPreview = formPrenda.querySelector('img') ||
                                document.getElementById('preview-imagen') ||
                                document.getElementById('imagen-preview');
 
             if (imgPreview) {
-                imgPreview.src = urlPublica;
+                imgPreview.src = ultimaFotoSubidaUrl;
                 imgPreview.classList.remove('hidden');
                 if (imgPreview.parentElement) imgPreview.parentElement.classList.remove('hidden');
             }
 
-            // Actualizar inputs ocultos o variables de imagen para que "Actualizar Prenda" guarde esta nueva foto
-            const inputUrlOculto = document.getElementById('imagen_url') ||
-                                   document.getElementById('url-imagen') ||
-                                   document.querySelector('input[name*="imagen"]');
-            if (inputUrlOculto) {
-                inputUrlOculto.value = urlPublica;
-                inputUrlOculto.dispatchEvent(new Event('input', { bubbles: true }));
-            }
+            // Actualizar cualquier input oculto que exista
+            document.querySelectorAll('input[type="hidden"], input[id*="imagen"], input[id*="foto"]').forEach(inp => {
+                if (inp.id !== 'input-archivo-prenda' && !inp.id.toLowerCase().includes('id')) {
+                    inp.value = ultimaFotoSubidaUrl;
+                }
+            });
 
-            if (typeof window.imagenGeneradaUrl !== 'undefined') window.imagenGeneradaUrl = urlPublica;
-            if (typeof imagenGeneradaUrl !== 'undefined') imagenGeneradaUrl = urlPublica;
-            if (formPrenda.dataset) formPrenda.dataset.fotoSubidaUrl = urlPublica;
-
-            textoArchivo.textContent = '¡Foto reemplazada con éxito!';
-            setTimeout(() => {
-                textoArchivo.textContent = 'Subir imagen desde mis archivos';
-            }, 2500);
-
+            textoArchivo.textContent = '¡Foto cargada! Dale a Guardar/Actualizar';
         } catch (err) {
             console.error('Error al subir imagen:', err);
             alert('No se pudo subir la imagen: ' + err.message);
             textoArchivo.textContent = textoOriginal;
         }
     });
+
+    // 4. Asegurar que al presionar "Guardar Prenda" o "Actualizar Prenda" se guarde la nueva URL en la base de datos
+    const btnGuardar = Array.from(formPrenda.querySelectorAll('button')).find(b =>
+        b.type === 'submit' ||
+        b.textContent.toLowerCase().includes('guardar prenda') ||
+        b.textContent.toLowerCase().includes('actualizar prenda')
+    );
+
+    if (btnGuardar) {
+        btnGuardar.addEventListener('click', () => {
+            if (!ultimaFotoSubidaUrl) return;
+            const urlAGuardar = ultimaFotoSubidaUrl;
+
+            // Esperamos 800ms a que tu función original termine de guardar/actualizar los demás datos y actualizamos la foto
+            setTimeout(async () => {
+                try {
+                    const cliente = obtenerClienteSupabase();
+                    if (!cliente) return;
+
+                    // Buscamos el nombre actual escrito en el primer input del formulario para ubicar la prenda en Supabase
+                    const primerInput = formPrenda.querySelector('input[type="text"]');
+                    const nombrePrenda = primerInput ? primerInput.value.trim() : '';
+
+                    if (nombrePrenda) {
+                        // NOTA: Si tu tabla se llama 'productos' o 'prendas', y tu columna 'imagen_url' o 'imagen', ajústalo aquí:
+                        await cliente
+                            .from('productos')
+                            .update({ imagen_url: urlAGuardar })
+                            .eq('nombre', nombrePrenda);
+                    }
+
+                    ultimaFotoSubidaUrl = null;
+                    textoArchivo.textContent = 'Subir imagen desde mis archivos';
+                } catch (err) {
+                    console.error('Error sincronizando imagen en tabla:', err);
+                }
+            }, 800);
+        });
+    }
 });

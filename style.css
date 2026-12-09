@@ -1,150 +1,196 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
 :root {
-    --bg-primary: #faf8fc;               /* Blanco con un toque muy sutil lila */
-    --bg-card: rgba(255, 255, 255, 0.92);
-    --bg-sidebar: rgba(255, 255, 255, 0.96);
-    --text-primary: #1e1b2e;             /* Gris oscuro casi negro para buena lectura */
-    --text-secondary: #645c7a;
-    --neon-magenta: #db2777;             /* Rosado elegante y formal */
-    --neon-fuchsia: #c026d3;             /* Fucsia suave */
-    --neon-violet: #7c3aed;              /* Morado profesional */
-    --neon-rose: #e11d48;                /* Rojo/rosa para errores */
+    /* Fondos limpios y descansados para la vista */
+    --bg-primary: #f8f7fa;               /* Blanco humo muy suave (evita encandilar) */
+    --bg-card: #ffffff;                  /* Blanco puro para tarjetas y formularios */
+    --bg-sidebar: #ffffff;               /* Barra lateral blanca y limpia */
+
+    /* Textos de alto contraste */
+    --text-primary: #111827;             /* Negro suave (máxima legibilidad) */
+    --text-secondary: #374151;           /* Gris oscuro para subtítulos */
+
+    /* Paleta Morado y Rosado accesible (tonos profundos) */
+    --morado-principal: #6b21a8;         /* Morado elegante y fuerte */
+    --morado-hover: #581c87;             /* Morado más oscuro al pasar el mouse */
+    --morado-suave: #f3e8ff;             /* Fondo morado pastel muy claro */
+
+    --rosado-principal: #9d174d;         /* Rosado frambuesa oscuro (muy legible) */
+    --rosado-hover: #831843;             /* Rosado más oscuro al pasar el mouse */
+    --rosado-suave: #fce7f3;             /* Fondo rosado pastel muy claro */
+
+    --borde-suave: #d1d5db;              /* Borde gris claro bien definido */
+    --color-error: #b91c1c;              /* Rojo oscuro para alertas */
 }
 
 body {
     background-color: var(--bg-primary);
-    background-image:
-        radial-gradient(circle at 12% 15%, rgba(236, 72, 153, 0.08) 0%, transparent 40%),
-        radial-gradient(circle at 88% 82%, rgba(124, 58, 237, 0.08) 0%, transparent 45%),
-        radial-gradient(circle at 55% 10%, rgba(217, 70, 239, 0.05) 0%, transparent 35%);
-    background-attachment: fixed;
     color: var(--text-primary);
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    line-height: 1.6;                    /* Espaciado cómodo para leer */
 }
 
+/* --- TARJETAS --- */
 .neon-card {
     background-color: var(--bg-card);
-    backdrop-filter: blur(12px);
-    border: 1px solid rgba(219, 39, 119, 0.14);
-    box-shadow: 0 8px 24px -4px rgba(124, 58, 237, 0.06), 0 2px 6px -1px rgba(0, 0, 0, 0.04);
-    transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+    border: 1.5px solid #e5e7eb;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(17, 24, 39, 0.05);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .neon-card:hover {
-    border-color: rgba(219, 39, 119, 0.3);
-    box-shadow: 0 12px 28px -4px rgba(124, 58, 237, 0.1), 0 4px 10px -2px rgba(219, 39, 119, 0.06);
+    border-color: var(--morado-principal);
+    box-shadow: 0 6px 16px rgba(107, 33, 168, 0.08);
 }
 
-/* Tarjetas de estadísticas en tonos pastel suaves y limpios */
+/* Tarjetas de estadísticas con bordes gruesos a la izquierda para diferenciarlas fácil */
 .stat-card-magenta {
-    background: linear-gradient(145deg, #ffffff 0%, #fdf2f8 100%);
-    border: 1px solid rgba(219, 39, 119, 0.22);
-    box-shadow: 0 4px 15px rgba(219, 39, 119, 0.06);
+    background-color: #ffffff;
+    border: 1px solid #f9a8d4;
+    border-left: 5px solid var(--rosado-principal);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
 
 .stat-card-violet {
-    background: linear-gradient(145deg, #ffffff 0%, #f5f3ff 100%);
-    border: 1px solid rgba(124, 58, 237, 0.22);
-    box-shadow: 0 4px 15px rgba(124, 58, 237, 0.06);
+    background-color: #ffffff;
+    border: 1px solid #d8b4fe;
+    border-left: 5px solid var(--morado-principal);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
 
 .stat-card-cyan {
-    background: linear-gradient(145deg, #ffffff 0%, #fae8ff 100%);
-    border: 1px solid rgba(192, 38, 211, 0.22);
-    box-shadow: 0 4px 15px rgba(192, 38, 211, 0.06);
+    background-color: #ffffff;
+    border: 1px solid #e9d5ff;
+    border-left: 5px solid #7e22ce;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
 
-/* Campos de texto (Inputs) */
+/* --- FORMULARIOS E INPUTS --- */
 .neon-input {
     background-color: #ffffff;
-    border: 1px solid #dcd6e8;
+    border: 1.5px solid #9ca3af;         /* Borde bien visible */
     color: var(--text-primary);
+    font-weight: 500;
     transition: all 0.2s ease;
 }
 
 .neon-input::placeholder {
-    color: #988eb0;
+    color: #6b7280;                      /* Gris medio legible */
 }
 
 .neon-input:hover {
-    border-color: rgba(219, 39, 119, 0.45);
+    border-color: var(--morado-principal);
 }
 
 .neon-input:focus {
-    border-color: var(--neon-magenta);
-    box-shadow: 0 0 0 3px rgba(219, 39, 119, 0.12);
+    border-color: var(--morado-principal);
+    box-shadow: 0 0 0 3px rgba(107, 33, 168, 0.2);
     outline: none;
 }
 
 .neon-input:user-invalid {
-    border-color: var(--neon-rose);
-    box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.12);
+    border-color: var(--color-error);
+    box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.15);
 }
 
-/* Botón principal con degradado rosado a morado */
-.neon-btn {
-    background: linear-gradient(135deg, #db2777 0%, #c026d3 50%, #7c3aed 100%);
-    color: #ffffff;
-    box-shadow: 0 4px 14px rgba(219, 39, 119, 0.25);
-    transition: all 0.25s ease;
+/* --- BOTONES COMBINADOS Y DE ALTA LEGIBILIDAD --- */
+
+/* 1. Botón Principal (Morado sólido + letra blanca) */
+.neon-btn, .btn-morado {
+    background-color: var(--morado-principal);
+    color: #ffffff !important;
+    font-weight: 600;
+    border: 2px solid transparent;
+    box-shadow: 0 2px 6px rgba(107, 33, 168, 0.25);
+    transition: all 0.2s ease;
+    cursor: pointer;
 }
 
-.neon-btn:hover {
-    box-shadow: 0 6px 20px rgba(192, 38, 211, 0.35);
+.neon-btn:hover, .btn-morado:hover {
+    background-color: var(--morado-hover);
     transform: translateY(-1px);
-    filter: brightness(1.05);
+    box-shadow: 0 4px 10px rgba(88, 28, 135, 0.35);
 }
 
-.neon-btn:active {
+/* 2. Botón Secundario / Acción (Rosado intenso + letra blanca) */
+.btn-rosado {
+    background-color: var(--rosado-principal);
+    color: #ffffff !important;
+    font-weight: 600;
+    border: 2px solid transparent;
+    box-shadow: 0 2px 6px rgba(157, 23, 77, 0.25);
+    transition: all 0.2s ease;
+    cursor: pointer;
+}
+
+.btn-rosado:hover {
+    background-color: var(--rosado-hover);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(131, 24, 67, 0.35);
+}
+
+/* 3. Botón Suave / Cancelar / Ver detalles (Fondo claro + borde y letra morada) */
+.btn-outline {
+    background-color: #ffffff;
+    color: var(--morado-principal) !important;
+    font-weight: 600;
+    border: 2px solid var(--morado-principal);
+    transition: all 0.2s ease;
+    cursor: pointer;
+}
+
+.btn-outline:hover {
+    background-color: var(--morado-suave);
+}
+
+.neon-btn:active, .btn-morado:active, .btn-rosado:active, .btn-outline:active {
     transform: translateY(0);
 }
 
-/* Título formal sin brillo neón borroso */
+/* --- TÍTULOS Y NAVEGACIÓN --- */
 .neon-title {
-    color: var(--text-primary);
+    color: var(--morado-principal);
+    font-weight: 700;
     text-shadow: none;
 }
 
-/* Barra lateral blanca y limpia */
 .sidebar {
     background-color: var(--bg-sidebar);
-    backdrop-filter: blur(16px);
-    border-right: 1px solid rgba(124, 58, 237, 0.12);
-    box-shadow: 2px 0 15px rgba(0, 0, 0, 0.02);
+    border-right: 1.5px solid #e5e7eb;
 }
 
-/* Enlace activo del menú */
+/* Opción activa del menú lateral (fondo rosado suave + texto y borde oscuro) */
 .nav-link-active {
-    background: linear-gradient(90deg, rgba(219, 39, 119, 0.1) 0%, rgba(124, 58, 237, 0.08) 100%);
-    color: #be185d;
-    font-weight: 600;
-    border: 1px solid rgba(219, 39, 119, 0.25);
-    box-shadow: 0 2px 8px rgba(219, 39, 119, 0.06);
+    background-color: var(--rosado-suave);
+    color: var(--rosado-principal) !important;
+    font-weight: 700;
+    border: 1.5px solid #f472b6;
+    border-left: 5px solid var(--rosado-principal);
 }
 
-/* Scrollbar estilizado para tablas */
+/* --- SCROLLBAR --- */
 ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+    width: 8px;
+    height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-    background: #f3eff8;
+    background: #f3f4f6;
 }
 
 ::-webkit-scrollbar-thumb {
-    background: rgba(219, 39, 119, 0.3);
+    background: #9ca3af;
     border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-    background: rgba(219, 39, 119, 0.55);
+    background: var(--morado-principal);
 }
 
-/* Lucide Icons minimalistas */
+/* --- ICONOS --- */
 [data-lucide], svg.lucide {
-    stroke-width: 1.75px;
+    stroke-width: 2px;                    /* Un poco más gruesos para verse mejor */
     display: inline-block;
     vertical-align: middle;
 }

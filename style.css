@@ -5,7 +5,7 @@
     --bg-card: #ffffff;
     --bg-sidebar: #ffffff;
     --text-primary: #111827;
-    --text-secondary: #f9fbfd;
+    --text-secondary: #374151;
     --morado-principal: #6b21a8;
     --morado-hover: #581c87;
     --morado-suave: #f3e8ff;
@@ -115,16 +115,14 @@ body {
 }
 
 /* =========================================================
-   SOLUCIÓN DEFINITIVA PARA TEXTOS INVISIBLES EN TODO EL SITIO
+   CORRECCIONES ESPECÍFICAS PARA LAS 3 ZONAS MARCADAS
    ========================================================= */
 
-/* 1. Convierte TODOS los textos blancos o casi blancos de Tailwind a NEGRO INTENSO
-      (Arregla: números de stock, valor de inventario y nombre "Chaqueta de cuero") */
+/* 1. TEXTOS BLANCOS DE TAILWIND -> NEGRO INTENSO */
 .text-white,
 .text-slate-50, .text-slate-100, .text-slate-200,
 .text-gray-50, .text-gray-100, .text-gray-200,
 .text-zinc-50, .text-zinc-100, .text-zinc-200,
-.text-neutral-50, .text-neutral-100, .text-neutral-200,
 [class*="stat-card"] h2,
 [class*="stat-card"] h3,
 [class*="stat-card"] p,
@@ -133,7 +131,7 @@ body {
     color: #111827 !important;
 }
 
-/* 2. Oscurece etiquetas pálidas (PRENDA/DESCRIPCIÓN, UNIDADES EN STOCK, etc.) */
+/* 2. ETIQUETAS PÁLIDAS DE FORMULARIOS -> MORADO OSCURO */
 label,
 .text-pink-200, .text-pink-300, .text-pink-400,
 .text-purple-200, .text-purple-300, .text-purple-400,
@@ -143,56 +141,85 @@ label,
     font-weight: 700 !important;
 }
 
-/* 3. PORTADA SUPERIOR (Donde dice "Calidad garantizada", "Stock en tiempo real", etc.)
-      Les pone una etiqueta blanca sólida detrás para que se lean perfecto sobre cualquier foto */
-section:first-of-type .grid span,
-section:first-of-type .grid p,
-section:first-of-type .grid div,
-header + section .grid span,
-header + section .grid div {
-    background-color: rgba(255, 255, 255, 0.92) !important;
+/* 3. BARRA SUPERIOR (CORRIGE EL FONDO NEGRO Y EL RECUADRO RARO DEL LOGO) */
+header, nav {
+    background-color: #ffffff !important;
+    border-bottom: 1.5px solid #e5e7eb !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
+}
+
+/* Quita el borde y fondo cuadrado del enlace del logo "Boutique Los Ing's" */
+header a:first-child, nav a:first-child,
+header > div > a:first-child, nav > div > a:first-child {
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    color: #6b21a8 !important;
+    padding-left: 0 !important;
+}
+
+/* Botón "Acceso Personal" o "Salir" en la barra superior */
+header button, nav button,
+header a:last-child, nav a:last-child {
+    background-color: #fdf2f8 !important;
+    color: #9d174d !important;
+    border: 1.5px solid #9d174d !important;
+    border-radius: 10px !important;
+    font-weight: 700 !important;
+}
+
+/* 4. BOTÓN DE MENÚ HAMBURGUESA (LAS 3 RAYITAS DE ARRIBA A LA DERECHA) */
+button[aria-label*="menu"],
+button[aria-label*="Menu"],
+header button:last-of-type,
+nav button:last-of-type,
+.bg-slate-800, .bg-slate-900, .bg-gray-800, .bg-gray-900 {
+    background-color: #ffffff !important;
+    color: #6b21a8 !important;
+    border: 1.5px solid #6b21a8 !important;
+}
+
+header button svg, nav button svg {
+    color: #6b21a8 !important;
+    stroke: #6b21a8 !important;
+}
+
+/* 5. ZONA INFERIOR DE LA PORTADA ("Calidad garantizada", "Envíos a toda Honduras", etc.)
+      Les pone fondo blanco sólido para que se lean perfecto sobre la imagen oscura */
+div[class*="grid-cols-2"] > div {
+    background-color: rgba(255, 255, 255, 0.94) !important;
     color: #111827 !important;
-    padding: 4px 10px !important;
-    border-radius: 8px !important;
+    padding: 8px 12px !important;
+    border-radius: 10px !important;
+    border: 1px solid #d8b4fe !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15) !important;
+}
+
+div[class*="grid-cols-2"] > div span,
+div[class*="grid-cols-2"] > div p {
+    color: #111827 !important;
     font-weight: 700 !important;
     text-shadow: none !important;
 }
 
-/* El párrafo descriptivo de la portada ("Descubre vestidos, blusas...") */
-section:first-of-type > div > p,
-header + section > div > p {
-    background-color: rgba(17, 24, 39, 0.72) !important;
-    color: #ffffff !important;
-    padding: 10px 14px !important;
-    border-radius: 10px !important;
-}
-
-/* 4. Convierte fondos oscuros sueltos (menú hamburguesa, caja "Contáctanos", barra superior) */
-.bg-slate-800, .bg-slate-900, .bg-gray-800, .bg-gray-900,
-a[href*="contacto"] {
-    background-color: #ffffff !important;
-    color: #6b21a8 !important;
-    border: 2px solid #6b21a8 !important;
-    font-weight: 700 !important;
-}
-
-/* 5. PROTECCIÓN PARA BOTONES PRINCIPALES: garantiza que mantengan letra blanca */
+/* 6. BOTONES PRINCIPALES (MORADO Y ROSADO) CON LETRA BLANCA */
 .neon-btn, .neon-btn *,
 .btn-morado, .btn-morado *,
 .btn-rosado, .btn-rosado *,
 button[type="submit"], button[type="submit"] *,
 a.neon-btn, a.neon-btn * {
     color: #ffffff !important;
-    background-color: transparent;
+    text-shadow: none !important;
 }
-.neon-btn, button[type="submit"] {
+
+.neon-btn, button[type="submit"], a.neon-btn {
     background-color: var(--morado-principal) !important;
 }
 
-/* 6. Botones de la barra de arriba ("Acceso Personal" / "Salir") */
-header button, header a, nav button, nav a {
-    border: 1.5px solid #9d174d !important;
-    color: #9d174d !important;
-    background-color: #fdf2f8 !important;
+/* Botón "Contáctanos" en la portada */
+a[href*="contacto"], a[href*="whatsapp"] {
+    background-color: #ffffff !important;
+    color: #6b21a8 !important;
+    border: 2px solid #6b21a8 !important;
     font-weight: 700 !important;
 }

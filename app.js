@@ -2357,15 +2357,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 /* ==========================================================================
-   SUBIDA DE IMAGEN REAL A SUPABASE + GUARDADO DIRECTO EN TABLA "productos"
+   CONEXIÓN DIRECTA CON imagenProductoGenerada Y supabaseClient
    ========================================================================== */
 document.addEventListener('DOMContentLoaded', () => {
-    const btnIA = document.getElementById('btn-generar-ia') ||
-                  Array.from(document.querySelectorAll('button')).find(b =>
-                      b.textContent.toLowerCase().includes('generar fotograf') ||
-                      b.textContent.toLowerCase().includes('generar imagen')
-                  );
-
+    const btnIA = document.getElementById('btnGenerarFotografia');
     if (!btnIA || document.getElementById('bloque-subir-foto-local')) return;
 
     // 1. Insertar el botón justo debajo de "Generar fotografía con IA"
@@ -2387,147 +2382,62 @@ document.addEventListener('DOMContentLoaded', () => {
 
     btnIA.insertAdjacentElement('afterend', bloqueSubida);
 
-    // 2. Obtener cliente activo de Supabase
-    function obtenerClienteSupabase() {
-        if (typeof supabase !== 'undefined' && supabase && supabase.storage) return supabase;
-        if (typeof supabaseClient !== 'undefined' && supabaseClient && supabaseClient.storage) return supabaseClient;
-        if (typeof _supabase !== 'undefined' && _supabase && _supabase.storage) return _supabase;
-        if (window.supabaseClient && window.supabaseClient.storage) return window.supabaseClient;
-        if (window._supabase && window._supabase.storage) return window._supabase;
-
-        if (window.supabase && typeof window.supabase.createClient === 'function') {
-            const url = (typeof SUPABASE_URL !== 'undefined') ? SUPABASE_URL : window.SUPABASE_URL;
-            const key = (typeof SUPABASE_ANON_KEY !== 'undefined') ? SUPABASE_ANON_KEY :
-                        (typeof SUPABASE_KEY !== 'undefined') ? SUPABASE_KEY : window.SUPABASE_ANON_KEY;
-            if (url && key) return window.supabase.createClient(url, key);
-        }
-        return null;
-    }
-
-    let ultimaFotoSubidaUrl = null;
-    let nombreOriginalEditando = null;
-
     const btnAbrir = document.getElementById('btn-abrir-archivos');
     const inputArchivo = document.getElementById('input-archivo-prenda');
     const textoArchivo = document.getElementById('texto-archivo-seleccionado');
-    const formPrenda = btnIA.closest('form') || document;
-
-    // Capturar el nombre de la prenda cada vez que se presiona cualquier botón "Editar" en la tabla
-    document.addEventListener('click', (e) => {
-        const btnEditar = e.target.closest('button');
-        if (btnEditar && btnEditar.textContent.toLowerCase().includes('editar')) {
-            ultimaFotoSubidaUrl = null;
-            textoArchivo.textContent = 'Subir imagen desde mis archivos';
-            setTimeout(() => {
-                const primerInput = formPrenda.querySelector('input[type="text"]');
-                if (primerInput && primerInput.value) {
-                    nombreOriginalEditando = primerInput.value.trim();
-                }
-            }, 150);
-        }
-    });
 
     btnAbrir.addEventListener('click', () => inputArchivo.click());
 
-    // 3. Subir la foto al bucket 'productos' (el mismo de la IA)
+    // 2. Subir foto real a Supabase Storage y asignarla a imagenProductoGenerada
     inputArchivo.addEventListener('change', async (e) => {
         const archivo = e.target.files[0];
         if (!archivo) return;
-
-        // Guardamos el nombre que está escrito en el formulario ANTES de cualquier cambio
-        const primerInput = formPrenda.querySelector('input[type="text"]');
-        if (primerInput && primerInput.value.trim()) {
-            nombreOriginalEditando = primerInput.value.trim();
-        }
 
         const textoOriginal = textoArchivo.textContent;
         textoArchivo.textContent = 'Subiendo foto a la nube...';
 
         try {
-            const cliente = obtenerClienteSupabase();
-            if (!cliente || !cliente.storage) {
-                throw new Error('No se encontró la conexión activa de Supabase.');
-            }
-
             const extension = archivo.name.split('.').pop();
-            const nombreUnico = `manual_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${extension}`;
+            const nombreUnico = `prenda_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${extension}`;
 
-            // Subimos al mismo cubo 'productos' donde guarda la IA
-            const { error } = await cliente.storage
-                .from('productos')
+            // Subimos al bucket 'prendas' usando tu cliente exacto supabaseClient
+            const { error } = await supabaseClient.storage
+                .from('prendas')
                 .upload(nombreUnico, archivo, { cacheControl: '3600', upsert: false });
 
             if (error) throw error;
 
-            const { data: urlData } = cliente.storage
-                .from('productos')
+            const { data: urlData } = supabaseClient.storage
+                .from('prendas')
                 .getPublicUrl(nombreUnico);
 
-            ultimaFotoSubidaUrl = urlData.publicUrl;
+            const urlPublica = urlData.publicUrl;
 
-            // Actualizar vista previa en pantalla
-            const imgPreview = formPrenda.querySelector('img') ||
-                               document.getElementById('preview-imagen') ||
-                               document.getElementById('imagen-preview');
+            // ¡CLAVE! Asignamos la URL a la variable exacta que usa tu función guardarProducto()
+            imagenProductoGenerada = urlPublica;
 
-            if (imgPreview) {
-                imgPreview.src = ultimaFotoSubidaUrl;
-                imgPreview.classList.remove('hidden');
-                if (imgPreview.parentElement) imgPreview.parentElement.classList.remove('hidden');
+            // Mostramos la foto en tu vista previa oficial
+            const contenedor = document.getElementById('contenedorVistaPrevia');
+            const vistaPrevia = document.getElementById('vistaPreviaProducto');
+            const estado = document.getElementById('estadoGeneracionImagen');
+
+            if (vistaPrevia) vistaPrevia.src = urlPublica;
+            if (contenedor) contenedor.classList.remove('hidden');
+            if (estado) estado.textContent = 'Foto cargada desde tus archivos. Dale a Guardar/Actualizar Prenda.';
+
+            if (typeof mostrarNotificacion === 'function') {
+                mostrarNotificacion('Imagen cargada correctamente. Presiona Guardar/Actualizar.', 'success');
             }
 
-            textoArchivo.textContent = '¡Foto cargada! Dale a Guardar/Actualizar';
+            textoArchivo.textContent = '¡Foto cargada con éxito!';
+            setTimeout(() => {
+                textoArchivo.textContent = 'Cambiar imagen seleccionada';
+            }, 2500);
+
         } catch (err) {
             console.error('Error al subir imagen:', err);
             alert('No se pudo subir la imagen: ' + err.message);
             textoArchivo.textContent = textoOriginal;
         }
     });
-
-    // 4. Interceptar "Guardar Prenda" o "Actualizar Prenda" ANTES de que se borre el formulario
-    const btnGuardar = Array.from(formPrenda.querySelectorAll('button')).find(b =>
-        b.type === 'submit' ||
-        b.textContent.toLowerCase().includes('guardar prenda') ||
-        b.textContent.toLowerCase().includes('actualizar prenda')
-    );
-
-    if (btnGuardar) {
-        btnGuardar.addEventListener('click', () => {
-            if (!ultimaFotoSubidaUrl) return;
-
-            const urlAGuardar = ultimaFotoSubidaUrl;
-            const primerInput = formPrenda.querySelector('input[type="text"]');
-            const nombreActual = (primerInput && primerInput.value.trim()) ? primerInput.value.trim() : nombreOriginalEditando;
-
-            if (!nombreActual) return;
-
-            // Ejecutamos la actualización en Supabase después de que tu código guarde los datos de texto
-            setTimeout(async () => {
-                try {
-                    const cliente = obtenerClienteSupabase();
-                    if (!cliente) return;
-
-                    const { error } = await cliente
-                        .from('productos')
-                        .update({ 'imágenes': [urlAGuardar] })
-                        .eq('nombre', nombreActual);
-
-                    if (error) {
-                        alert('Aviso al actualizar foto en BD: ' + error.message);
-                    } else {
-                        ultimaFotoSubidaUrl = null;
-                        nombreOriginalEditando = null;
-                        textoArchivo.textContent = 'Subir imagen desde mis archivos';
-
-                        const btnRefrescar = Array.from(document.querySelectorAll('button')).find(b =>
-                            b.textContent.trim().toLowerCase() === 'actualizar'
-                        );
-                        if (btnRefrescar) btnRefrescar.click();
-                    }
-                } catch (err) {
-                    console.error('Error sincronizando imagen:', err);
-                }
-            }, 1200);
-        }, true); // El 'true' captura el nombre ANTES de que el formulario se limpie
-    }
 });

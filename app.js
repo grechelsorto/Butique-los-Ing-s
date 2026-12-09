@@ -2357,75 +2357,95 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 /* ==========================================================================
-   SUBIDA DE IMAGEN REAL A SUPABASE STORAGE (MANTIENE INTACTA LA IA)
+   UBICACIÓN AUTOMÁTICA DEBAJO DE "GENERAR FOTOGRAFÍA CON IA" + SUPABASE
    ========================================================================== */
 document.addEventListener('DOMContentLoaded', () => {
+    // 1. Buscar el botón exacto de "Generar fotografía con IA"
+    const btnIA = document.getElementById('btn-generar-ia') ||
+                  Array.from(document.querySelectorAll('button')).find(b =>
+                      b.textContent.toLowerCase().includes('generar fotograf') ||
+                      b.textContent.toLowerCase().includes('generar imagen')
+                  );
+
+    if (!btnIA || document.getElementById('bloque-subir-foto-local')) return;
+
+    // 2. Crear el contenedor con el separador y el botón
+    const bloqueSubida = document.createElement('div');
+    bloqueSubida.id = 'bloque-subir-foto-local';
+    bloqueSubida.className = 'w-full mt-2 mb-2';
+    bloqueSubida.innerHTML = `
+        <div class="relative flex py-2 items-center">
+            <div class="flex-grow border-t border-purple-200"></div>
+            <span class="flex-shrink mx-3 text-xs font-bold text-purple-800 uppercase">O sube una foto real</span>
+            <div class="flex-grow border-t border-purple-200"></div>
+        </div>
+        <button type="button" id="btn-abrir-archivos" class="btn-outline w-full py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 cursor-pointer">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+            <span id="texto-archivo-seleccionado">Subir imagen desde mis archivos</span>
+        </button>
+        <input type="file" id="input-archivo-prenda" accept="image/*" class="hidden">
+    `;
+
+    // 3. Insertarlo INMEDIATAMENTE DESPUÉS del botón "Generar fotografía con IA"
+    btnIA.insertAdjacentElement('afterend', bloqueSubida);
+
+    // 4. Conectar eventos de selección y subida a Supabase Storage
+    const btnAbrir = document.getElementById('btn-abrir-archivos');
     const inputArchivo = document.getElementById('input-archivo-prenda');
     const textoArchivo = document.getElementById('texto-archivo-seleccionado');
 
-    if (!inputArchivo) return;
+    btnAbrir.addEventListener('click', () => inputArchivo.click());
 
     inputArchivo.addEventListener('change', async (e) => {
         const archivo = e.target.files[0];
         if (!archivo) return;
 
-        // Mostrar estado de carga en el botón
         const textoOriginal = textoArchivo.textContent;
         textoArchivo.textContent = 'Subiendo foto a la nube...';
 
         try {
-            // 1. Crear un nombre único para evitar que se sobrescriban fotos con el mismo nombre
             const extension = archivo.name.split('.').pop();
             const nombreUnico = `prenda_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${extension}`;
+            const cliente = window.supabaseClient || supabase;
 
-            // 2. Subir el archivo al bucket 'prendas' de Supabase Storage
-            // NOTA: Si tu cliente en app.js se llama 'supabaseClient' o '_supabase', cámbialo aquí abajo
-            const cliente = window.supabaseClient || supabase; 
-
-            const { data, error } = await cliente.storage
+            const { error } = await cliente.storage
                 .from('prendas')
-                .upload(nombreUnico, archivo, {
-                    cacheControl: '3600',
-                    upsert: false
-                });
+                .upload(nombreUnico, archivo, { cacheControl: '3600', upsert: false });
 
             if (error) throw error;
 
-            // 3. Obtener la URL pública de la imagen recién subida
             const { data: urlData } = cliente.storage
                 .from('prendas')
                 .getPublicUrl(nombreUnico);
 
             const urlPublica = urlData.publicUrl;
 
-            // 4. Pasar esa URL al mismo lugar donde la IA deja su imagen para que "Guardar Prenda" la tome
-            // Actualizamos variable global si existe:
+            // Guardar URL en el formulario y variables globales
             if (typeof window.imagenGeneradaUrl !== 'undefined') window.imagenGeneradaUrl = urlPublica;
             if (typeof imagenGeneradaUrl !== 'undefined') imagenGeneradaUrl = urlPublica;
 
-            // Actualizamos input oculto si existe:
-            const inputUrlOculto = document.getElementById('imagen_url') || 
-                                   document.getElementById('url-imagen') || 
+            const inputUrlOculto = document.getElementById('imagen_url') ||
+                                   document.getElementById('url-imagen') ||
                                    document.querySelector('input[name*="imagen"]');
-            if (inputUrlOculto) {
-                inputUrlOculto.value = urlPublica;
-            }
+            if (inputUrlOculto) inputUrlOculto.value = urlPublica;
 
-            // 5. Mostrar la vista previa en el cuadro de imagen del formulario
-            const imgPreview = document.getElementById('preview-imagen') || 
-                               document.getElementById('imagen-preview') || 
-                               document.querySelector('#contenedor-preview img, form img');
+            const formPrenda = btnIA.closest('form');
+            if (formPrenda) formPrenda.dataset.fotoSubidaUrl = urlPublica;
+
+            // Mostrar vista previa
+            let imgPreview = document.getElementById('preview-imagen') ||
+                             document.getElementById('imagen-preview') ||
+                             document.querySelector('#contenedor-preview img, form img');
 
             if (imgPreview) {
                 imgPreview.src = urlPublica;
                 imgPreview.classList.remove('hidden');
                 if (imgPreview.parentElement) imgPreview.parentElement.classList.remove('hidden');
-            }
-
-            // Guardamos la URL en un atributo del formulario por seguridad
-            const formPrenda = inputArchivo.closest('form');
-            if (formPrenda) {
-                formPrenda.dataset.fotoSubidaUrl = urlPublica;
+            } else {
+                const previewDiv = document.createElement('div');
+                previewDiv.className = 'mt-3 p-2 border border-purple-300 rounded-xl bg-white text-center';
+                previewDiv.innerHTML = `<img src="${urlPublica}" alt="Vista previa" class="mx-auto max-h-44 rounded-lg object-contain">`;
+                bloqueSubida.appendChild(previewDiv);
             }
 
             textoArchivo.textContent = '¡Foto cargada con éxito!';
@@ -2434,7 +2454,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }, 2500);
 
         } catch (err) {
-            console.error('Error al subir imagen a Supabase:', err);
+            console.error('Error al subir imagen:', err);
             alert('No se pudo subir la imagen: ' + err.message);
             textoArchivo.textContent = textoOriginal;
         }

@@ -2198,4 +2198,155 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("btnCerrarSesion")?.addEventListener("click", cerrarSesion);
     document.getElementById("btnCerrarSesionMobile")?.addEventListener("click", cerrarSesion);
 });
+/* ==========================================================================
+   EXTENSIÓN: VER CONTRASEÑA (LOGIN) + SUBIR IMAGEN LOCAL (INVENTARIO)
+   (Añadido al final sin modificar el código existente)
+   ========================================================================== */
+document.addEventListener('DOMContentLoaded', () => {
+    // ----------------------------------------------------------------------
+    // 1. BOTÓN DE OJO PARA VER / OCULTAR CONTRASEÑA EN LOGIN.HTML
+    // ----------------------------------------------------------------------
+    const passwordInput = document.getElementById('password') || document.querySelector('input[type="password"]');
+    if (passwordInput && !document.getElementById('btn-toggle-password')) {
+        const wrapper = passwordInput.parentElement;
+        if (wrapper) {
+            wrapper.style.position = 'relative';
+            passwordInput.style.paddingRight = '44px';
 
+            const toggleBtn = document.createElement('button');
+            toggleBtn.type = 'button';
+            toggleBtn.id = 'btn-toggle-password';
+            toggleBtn.title = 'Mostrar / Ocultar contraseña';
+            toggleBtn.setAttribute('aria-label', 'Mostrar u ocultar contraseña');
+            toggleBtn.style.cssText = `
+                position: absolute;
+                right: 10px;
+                top: 50%;
+                transform: translateY(-50%);
+                background: transparent !important;
+                border: none !important;
+                color: #6b21a8 !important;
+                cursor: pointer;
+                padding: 4px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                z-index: 10;
+            `;
+
+            const eyeOpenSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6b21a8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>`;
+            const eyeOffSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9d174d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>`;
+
+            toggleBtn.innerHTML = eyeOpenSVG;
+
+            toggleBtn.addEventListener('click', () => {
+                const isHidden = passwordInput.type === 'password';
+                passwordInput.type = isHidden ? 'text' : 'password';
+                toggleBtn.innerHTML = isHidden ? eyeOffSVG : eyeOpenSVG;
+            });
+
+            wrapper.appendChild(toggleBtn);
+        }
+    }
+
+    // ----------------------------------------------------------------------
+    // 2. SUBIR IMAGEN DESDE TELÉFONO / ARCHIVOS EN INVENTARIO.HTML
+    // ----------------------------------------------------------------------
+    const aiBtn = document.getElementById('btn-generar-ia') ||
+                  Array.from(document.querySelectorAll('button')).find(b => b.textContent.toLowerCase().includes('generar imagen'));
+
+    if (aiBtn && !document.getElementById('input-subir-foto-local')) {
+        const container = aiBtn.parentElement;
+
+        // Input oculto para seleccionar foto del teléfono o PC
+        const fileInput = document.createElement('input');
+        fileInput.type = 'file';
+        fileInput.id = 'input-subir-foto-local';
+        fileInput.accept = 'image/*';
+        fileInput.style.display = 'none';
+
+        // Botón visual combinado con el tema claro (blanco/morado)
+        const uploadBtn = document.createElement('button');
+        uploadBtn.type = 'button';
+        uploadBtn.className = 'btn-outline w-full py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 mt-2';
+        uploadBtn.innerHTML = `
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+            <span>Subir foto desde mi dispositivo</span>
+        `;
+
+        uploadBtn.addEventListener('click', () => fileInput.click());
+
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                // Redimensionamos suavemente la imagen (máx 800px) para que suba rápido a Supabase sin pesar demasiado
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    const maxSize = 800;
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > height && width > maxSize) {
+                        height *= maxSize / width;
+                        width = maxSize;
+                    } else if (height > maxSize) {
+                        width *= maxSize / height;
+                        height = maxSize;
+                    }
+
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    const base64Image = canvas.toDataURL('image/jpeg', 0.82);
+
+                    // 1. Si tu app usa una variable global de imagen generada, la actualizamos
+                    if (typeof window.imagenGeneradaBase64 !== 'undefined') {
+                        window.imagenGeneradaBase64 = base64Image;
+                    }
+
+                    // 2. Si existe un input oculto o de URL de imagen en el formulario, lo llenamos
+                    const hiddenImgInput = document.getElementById('imagen_url') ||
+                                           document.getElementById('foto-url') ||
+                                           document.querySelector('input[name*="imagen"]');
+                    if (hiddenImgInput) {
+                        hiddenImgInput.value = base64Image;
+                        hiddenImgInput.dispatchEvent(new Event('input', { bubbles: true }));
+                    }
+
+                    // 3. Mostramos la vista previa en el contenedor de imagen del formulario
+                    let previewImg = document.getElementById('preview-imagen-ia') ||
+                                     document.querySelector('#preview-container img') ||
+                                     container.parentElement.querySelector('img');
+
+                    if (previewImg) {
+                        previewImg.src = base64Image;
+                        previewImg.classList.remove('hidden');
+                        if (previewImg.parentElement) {
+                            previewImg.parentElement.classList.remove('hidden');
+                        }
+                    } else {
+                        // Si no había etiqueta <img> visible aún, creamos una vista previa limpia
+                        const previewBox = document.createElement('div');
+                        previewBox.className = 'mt-3 rounded-xl overflow-hidden border border-purple-300 bg-white p-2 text-center';
+                        previewBox.innerHTML = `
+                            <img src="${base64Image}" alt="Vista previa" class="mx-auto max-h-48 rounded-lg object-contain">
+                            <p class="text-xs text-purple-800 font-semibold mt-1">Foto cargada lista para guardar</p>
+                        `;
+                        container.appendChild(previewBox);
+                    }
+                };
+                img.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        container.appendChild(fileInput);
+        container.appendChild(uploadBtn);
+    }
+});

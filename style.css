@@ -364,3 +364,28 @@ main > section:first-child span {
     color: #111827 !important;
     font-weight: 700 !important;
 }
+/* =========================================================
+   SOLO BOTÓN DE MENÚ (LAS 3 RAYITAS AL LADO DE "SALIR")
+   ========================================================= */
+header > div > button:last-child,
+header button:last-of-type,
+nav button:last-of-type,
+button[id*="menu"],
+button[class*="md:hidden"],
+button[class*="lg:hidden"] {
+    background-color: #f3e8ff !important;     /* Lila suave que combina con el logo */
+    border: 1.5px solid #6b21a8 !important;   /* Borde morado definido */
+    color: #6b21a8 !important;                /* Color morado para las 3 rayitas */
+    box-shadow: none !important;
+}
+
+/* Asegura que las 3 rayitas internas (SVG o líneas) se vean moradas y claras */
+header > div > button:last-child *,
+header button:last-of-type *,
+nav button:last-of-type *,
+button[id*="menu"] *,
+button[class*="md:hidden"] *,
+button[class*="lg:hidden"] * {
+    color: #6b21a8 !important;
+    stroke: #6b21a8 !important;
+}
